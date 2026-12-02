@@ -1,0 +1,1 @@
+Ejecutar RESENAS_PEDIDOS.sql después de CANCELACION_PEDIDOS.sql. Los entregados vuelven a ambas listas. Las reseñas son privadas entre cliente y administrador; una por pedido, editable. No ejecutar nuevamente las migraciones anteriores.

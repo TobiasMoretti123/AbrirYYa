@@ -1,0 +1,174 @@
+import { mensajeError } from './utils/mensajesError'
+import { useCallback, useEffect, useState } from 'react'
+import { supabase } from './services/supabase'
+import { obtenerPerfil, registrarCliente, iniciarSesion, cerrarSesion as cerrarSesionAuth } from './services/usuarioService'
+import { crearUsuarioDesdePerfil } from './models/Usuario'
+import Login from './components/Login'
+import Registro from './components/Registro'
+import Menu from './components/Menu'
+import Dashboard from './pages/Dashboard'
+import GestionUsuarios from './pages/GestionUsuarios'
+import Productos from './pages/Productos'
+import SobreNosotros from './pages/SobreNosotros'
+import GestionEnvios from './pages/GestionEnvios'
+import GestionProductos from './pages/GestionProductos'
+import './App.css'
+import GestionComercial from './pages/GestionComercial'
+import Carrito from './components/Carrito'
+import { crearPedido } from './services/pedidoService'
+
+function App() {
+  const [usuarioActual, setUsuarioActual] = useState(null)
+  const [sesionCargada, setSesionCargada] = useState(false)
+  const [mostrarRegistro, setMostrarRegistro] = useState(false)
+  const [error, setError] = useState('')
+  const [pagina, setPagina] = useState('inicio')
+
+  const [carritos, setCarritos] = useState({})
+  const [carritoAbierto, setCarritoAbierto] = useState(false)
+  const [comprando, setComprando] = useState(false)
+  const [errorCompra, setErrorCompra] = useState('')
+  const [avisoCompra, setAvisoCompra] = useState('')
+  const [solicitud, setSolicitud] = useState(null)
+  const carrito = carritos[usuarioActual?.id] || []
+  function cambiarCarrito(fn) {
+    const id = usuarioActual.id
+    setCarritos(a => ({...a, [id]: fn(a[id] || [])}))
+    setSolicitud(null)
+    setErrorCompra('')
+    setAvisoCompra('')
+  }
+  function agregarProducto(v) {
+    if (comprando || usuarioActual.esAdministrador) return false
+    cambiarCarrito(a => a.some(p=>p.id===v.p.id)
+      ? a.map(p=>p.id===v.p.id?{...p,precio:Number(v.r.precio),precioOriginal:Number(v.r.base),cantidad:Math.min(99,p.cantidad+1)}:p)
+      : [...a,{id:v.p.id,nombre:v.v.nombre,corte:v.c.corte,peso:v.r.peso,precio:Number(v.r.precio),precioOriginal:Number(v.r.base),imagen:v.c.imagen,cantidad:1}])
+    setAvisoCompra('Producto agregado al carrito.')
+    return true
+  }
+  async function comprar() {
+    if(comprando || !carrito.length) return
+    setComprando(true); setErrorCompra('')
+    try {
+      const clave=solicitud || crypto.randomUUID()
+      setSolicitud(clave)
+      await crearPedido(carrito,clave)
+      cambiarCarrito(()=>[])
+      setCarritoAbierto(false)
+      setAvisoCompra('¡Pedido confirmado! Nos pondremos en contacto para coordinar la entrega.')
+    } catch(err) {
+      console.error("Error al confirmar pedido", {code:err.code,message:err.message,details:err.details,hint:err.hint})
+      setErrorCompra(err.message==='Precio actualizado'||err.message==='Producto no disponible'?'Un producto cambió de precio o disponibilidad. Quitalo del carrito y volvé a seleccionarlo desde el catálogo actualizado.':err.code==='PGRST202'?'El sistema de pedidos todavía no está disponible. Avisale al administrador.':err.message==='Datos de entrega incompletos'?'Faltan datos de entrega en tu cuenta. Contactá al administrador.':'No pudimos confirmar el pedido. Intentá nuevamente sin modificar el carrito.')
+    } finally {setComprando(false)}
+  }
+
+  const cargarPerfil = useCallback(async (user) => {
+    if (!user) {
+      setUsuarioActual(null)
+      return
+    }
+    const perfil = await obtenerPerfil(user.id)
+    setUsuarioActual(crearUsuarioDesdePerfil(perfil))
+  }, [])
+
+  useEffect(() => {
+    let activo = true
+    supabase.auth.getSession().then(async ({ data, error: sessionError }) => {
+      if (!activo) return
+      if (sessionError) setError(mensajeError(sessionError, 'sesion'))
+      try {
+        await cargarPerfil(data.session?.user ?? null)
+      } catch (err) {
+        setError(mensajeError(err, 'perfil'))
+        setUsuarioActual(null)
+      } finally {
+        if (activo) setSesionCargada(true)
+      }
+    })
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      // Diferimos la consulta para evitar ejecutar operaciones de red dentro del callback de Auth.
+      setTimeout(() => {
+        if (activo) cargarPerfil(session?.user ?? null).catch(err => setError(mensajeError(err, 'perfil')))
+      }, 0)
+    })
+
+    return () => {
+      activo = false
+      subscription.unsubscribe()
+    }
+  }, [cargarPerfil])
+
+  async function handleLogin(email, password) {
+    setError('')
+    const { user } = await iniciarSesion(email, password)
+    await cargarPerfil(user)
+  }
+
+  async function handleRegister(datos) {
+    setError('')
+    const resultado = await registrarCliente(datos)
+    setMostrarRegistro(false)
+    if (!resultado.session) {
+      setMostrarRegistro(true)
+      return { confirmationRequired: true }
+    }
+    await cargarPerfil(resultado.user)
+    return resultado
+  }
+
+  async function handleLogout() {
+    setError('')
+    try {
+      await cerrarSesionAuth()
+    } catch (err) {
+      setError(mensajeError(err, 'sesion'))
+      return
+    }
+    setUsuarioActual(null)
+    setMostrarRegistro(false)
+    setPagina('inicio')
+    setCarritos({}); setCarritoAbierto(false); setSolicitud(null); setAvisoCompra(''); setErrorCompra('')
+  }
+
+  if (!sesionCargada) return <main className="contenido"><p>Cargando sesión...</p></main>
+
+  if (mostrarRegistro && !usuarioActual) {
+    return <><Registro onRegister={handleRegister} onCancel={() => setMostrarRegistro(false)} />{error && <p className="error">{error}</p>}</>
+  }
+
+  if (!usuarioActual) {
+    return <><Login onLogin={handleLogin} onRegister={() => setMostrarRegistro(true)} />{error && <p className="error">{error}</p>}</>
+  }
+
+ const paginasAdmin = ['usuarios', 'envios', 'gestion-productos', 'gestion-mixes', 'gestion-ofertas', 'precios']
+
+  const paginaSegura =
+    paginasAdmin.includes(pagina) && !usuarioActual.esAdministrador
+      ? 'inicio'
+      : pagina
+
+  const contenido = {
+    inicio: <Dashboard usuario={usuarioActual} onNavigate={setPagina} />,
+    usuarios: <GestionUsuarios usuario={usuarioActual} />,
+    envios: <GestionEnvios key="admin" />,
+    pedidos: usuarioActual.esAdministrador ? null : <GestionEnvios key={usuarioActual.id} clienteId={usuarioActual.id} />,
+    'gestion-productos': <GestionProductos />,
+    productos: <Productos key="vegetal" onAgregar={usuarioActual.esAdministrador ? undefined : agregarProducto} />,
+    mixes: <Productos key="mix" modo="mix" onAgregar={usuarioActual.esAdministrador ? undefined : agregarProducto} />,
+    'gestion-mixes': <GestionComercial key="mix" modo="mix" />,
+    'gestion-ofertas': <GestionComercial key="ofertas" modo="ofertas" />,
+    precios: <GestionComercial key="precios" modo="precios" />,
+    nosotros: <SobreNosotros />,
+  }
+
+  return <>
+    <Menu usuario={usuarioActual} pagina={paginaSegura} onNavigate={setPagina} onLogout={handleLogout} cantidadCarrito={carrito.reduce((s,p)=>s+p.cantidad,0)} onCarrito={()=>setCarritoAbierto(true)} />
+    {avisoCompra && <p className="carrito-aviso" role="status">{avisoCompra}</p>}
+    {!usuarioActual.esAdministrador && carritoAbierto && <Carrito items={carrito} onCantidad={(id,cantidad)=>cambiarCarrito(a=>a.map(p=>p.id===id?{...p,cantidad}:p).filter(p=>p.cantidad>0))} onCerrar={()=>setCarritoAbierto(false)} onComprar={comprar} ocupado={comprando} error={errorCompra} />}
+    {contenido[paginaSegura] ?? contenido.inicio}
+    {error && <p className="error">{error}</p>}
+  </>
+}
+
+export default App

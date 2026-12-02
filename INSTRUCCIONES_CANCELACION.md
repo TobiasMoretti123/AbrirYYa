@@ -1,0 +1,1 @@
+Ejecutar CANCELACION_PEDIDOS.sql después de ESTADOS_LIBRES.sql y NUMEROS_PEDIDOS.sql. No repetir migraciones anteriores. Conservar .env.local. Eliminar significa ocultar de la lista correspondiente, no borrar registros. Los motivos anteriores inexistentes se muestran como no registrados. Si se reabre un pedido, se limpia el motivo y vuelve a aparecer en ambas listas.
