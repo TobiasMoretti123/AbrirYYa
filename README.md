@@ -1,3 +1,6 @@
+<p align="center">
+  <img src="src/assets/logo-abriryya.png" width="180" alt="Abrir Y Ya">
+</p>
 # 🥕 Abrir Y Ya
 
 ### Vegetales listos para cocinar
