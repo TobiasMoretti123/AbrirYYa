@@ -1,1 +1,0 @@
-Ejecutar ESTADOS_LIBRES.sql en Supabase. Reemplazar src/pages/GestionEnvios.jsx. Todos los estados pueden cambiarse por un administrador, incluso los cancelados y entregados. Se mantiene la confirmación y el control de concurrencia.

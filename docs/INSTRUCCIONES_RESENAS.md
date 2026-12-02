@@ -1,0 +1,1 @@
+Ejecutar supabase/migrations/010_RESENAS_PEDIDOS.sql después de supabase/migrations/009_CANCELACION_PEDIDOS.sql. Los entregados vuelven a ambas listas. Las reseñas son privadas entre cliente y administrador; una por pedido, editable. No ejecutar nuevamente las migraciones anteriores.
