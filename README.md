@@ -1,13 +1,74 @@
-# AbrirYYa
-Tienda de vegetales y mixes listos para cocinar. React, Vite y Supabase.
+# 🥕 Abrir Y Ya
 
-## Desarrollo local
-1. Copiar `.env.example` a `.env.local` y completar URL y clave pública de Supabase (nunca service_role).
-2. `npm ci`
-3. `npm run dev`
+### Vegetales listos para cocinar
 
-## Base de datos
-Los scripts históricos están en `supabase/migrations/`, numerados por dependencia aproximada. Son scripts para SQL Editor, no migraciones CLI verificadas. No ejecutar todos sobre una instancia existente: pueden reemplazar funciones actuales. El catálogo original requiere tablas y datos previos que no están definidos completamente en el ZIP. Ver `docs/SEGURIDAD.md`.
+## 🌱 Sobre nosotros
 
-## Seguridad
-Mantener secretos fuera de Git. El control de acceso reside en Supabase. Para la instancia existente, revisar y aplicar únicamente `011_SEGURIDAD.sql` si las actualizaciones anteriores ya están instaladas. Probar con cuentas de cliente y administrador.
+Abrir Y Ya es un emprendimiento dedicado a la elaboración y comercialización de vegetales frescos, cortados, lavados y envasados al vacío, listos para cocinar.
+
+Nuestro objetivo es simplificar la cocina diaria, ofreciendo productos prácticos que permiten ahorrar tiempo en la preparación de las comidas.
+
+Contamos con una variedad de vegetales, diferentes tipos de cortes, presentaciones por peso y mixes especialmente preparados para distintas recetas.
+
+**Menos tiempo preparando, más tiempo disfrutando.**
+
+## 🛒 Sobre el proyecto
+
+Esta aplicación web fue desarrollada para digitalizar la comercialización de los productos de Abrir Y Ya, facilitando la experiencia de compra de los clientes y la administración del emprendimiento.
+
+El sistema centraliza la gestión de productos, usuarios, precios, ofertas, pedidos y reseñas.
+
+## 👤 Funcionalidades para clientes
+
+- Registro e inicio de sesión.
+- Catálogo de vegetales y mixes.
+- Selección de cortes y pesos.
+- Aplicación automática de ofertas.
+- Carrito de compras.
+- Confirmación de pedidos.
+- Seguimiento visual del estado de las entregas.
+- Historial de compras.
+- Calificaciones y reseñas de pedidos entregados.
+
+## ⚙️ Funcionalidades para administradores
+
+- Gestión de clientes y administradores.
+- Alta, baja y modificación de productos.
+- Gestión de mixes.
+- Administración de ofertas y descuentos.
+- Actualización masiva de precios.
+- Gestión y seguimiento de pedidos.
+- Cancelación de pedidos con motivo.
+- Consulta de reseñas de clientes.
+
+## 💻 Tecnologías utilizadas
+
+| Tecnología | Utilización |
+|---|---|
+| React | Desarrollo de la interfaz |
+| Vite | Entorno de desarrollo |
+| JavaScript | Lógica de la aplicación |
+| CSS | Diseño y estilos |
+| Supabase | Servicios de backend |
+| PostgreSQL | Base de datos |
+| Supabase Auth | Autenticación de usuarios |
+| Edge Functions | Operaciones administrativas |
+| Git y GitHub | Control de versiones |
+
+## 🔐 Seguridad
+
+El sistema incorpora mecanismos de autenticación, control de acceso basado en roles, políticas de seguridad a nivel de fila (RLS), validación de datos y protección de operaciones administrativas.
+
+## 🚀 Estado del proyecto
+
+Actualmente en desarrollo y mejora continua.
+
+El objetivo es construir una plataforma segura, intuitiva y escalable que acompañe el crecimiento del emprendimiento.
+
+## 📍 Ubicación
+
+Buenos Aires, Argentina.
+
+---
+
+**Abrir Y Ya — Abrí, cociná y disfrutá.**
