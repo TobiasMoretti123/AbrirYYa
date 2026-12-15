@@ -332,9 +332,13 @@ Deno.serve(async (req) => {
         // Validar tarifas
         const tarifaBase = Number(config.base)
         const precioKm = Number(config.por_km)
+        const gratisDesde = Number(config.gratis_desde)
         if (
             config.base == null ||
             config.por_km == null ||
+            config.gratis_desde == null ||
+            !Number.isFinite(gratisDesde) ||
+            gratisDesde <= 0 ||
             !Number.isFinite(tarifaBase) ||
             !Number.isFinite(precioKm) ||
             tarifaBase < 0 ||
@@ -425,7 +429,8 @@ Deno.serve(async (req) => {
             p_subtotal: subtotal,
             p_base: config.base,
             p_por_km: config.por_km,
-            p_distancia_m: distancia_m
+            p_distancia_m: distancia_m,
+            p_gratis_desde: config.gratis_desde
         })
         const precio = Number(costo)
         if (costoError || costo == null || !Number.isFinite(precio) || precio < 0) {
@@ -466,7 +471,7 @@ Deno.serve(async (req) => {
         }
 
         // Respuesta exitosa
-        return reply(cotizacion)
+        return reply({ ...cotizacion, gratis_desde: gratisDesde })
 
     } catch (error) {
 

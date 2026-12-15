@@ -790,3 +790,79 @@
   font-size: 0.9rem;
 }
 .envio-vista > div > strong { text-align: right; }
+
+/* Administración de envíos: pedidos y configuración en una sola pantalla. */
+.envios-pestanas {
+  display: flex;
+  gap: 8px;
+  width: min(100%, 480px);
+  padding: 5px;
+  margin: 22px 0;
+  border: 1px solid #d6ddbf;
+  border-radius: 13px;
+  background: #f4f6ec;
+  box-sizing: border-box;
+}
+.envios-panel .envios-pestanas > button {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 44px;
+  border-color: transparent;
+  background: transparent;
+  font-weight: 700;
+}
+.envios-panel .envios-pestanas > button[aria-pressed="true"] {
+  background: #3e542b;
+  color: #fff;
+}
+.envios-panel .envios-pestanas > button:not([aria-pressed="true"]):hover {
+  background: #e6edda;
+  color: #3e542b;
+}
+.envios-panel .envios-pestanas > button:focus-visible,
+.envios-panel .envio-config-acciones > button:focus-visible,
+.envio-vista-plegable summary:focus-visible {
+  outline: 2px solid #8b9b57;
+  outline-offset: 2px;
+}
+.envio-admin.integrado {
+  width: 100%;
+  max-width: 850px;
+  margin: 0 auto;
+}
+.envio-admin.integrado .envio-admin-form {
+  margin-top: 0;
+}
+.envio-origen-acciones, .envio-politica-fila, .envio-config-acciones {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.envio-politica {
+  background: #edf2e2;
+}
+.envio-politica-fila {
+  border-bottom: 1px solid #d6ddbf;
+  padding-bottom: 12px;
+}
+.envio-politica-fila strong { text-align: right; }
+.envio-vista-plegable { display: block; }
+.envio-vista-plegable summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+.envio-vista-plegable[open] summary { margin-bottom: 16px; }
+.envio-vista-plegable > div { padding-top: 10px; }
+.envios-panel .envio-config-acciones button.envio-guardar {
+  color: #fff;
+  background: #3e542b;
+  border-color: #3e542b;
+}
+.envio-config-acciones { justify-content: flex-end; }
+@media(max-width:480px) {
+  .envio-politica-fila, .envio-origen-acciones { align-items: flex-start; flex-direction: column; }
+  .envio-politica-fila strong { text-align: left; }
+  .envio-config-acciones > button { flex: 1 1 100%; }
+}

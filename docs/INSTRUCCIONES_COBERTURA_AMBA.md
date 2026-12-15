@@ -1,5 +1,7 @@
 # Abrir Y Ya — envíos a todo el AMBA
 
+> **Actualización:** si instalás el parche de gestión integrada, seguí [INSTRUCCIONES_CONFIGURACION_ENVIOS.md](INSTRUCCIONES_CONFIGURACION_ENVIOS.md). La migración 020 convierte el mínimo fijo en un valor editable. Este documento describe la versión anterior (019); no vuelvas a ejecutar 019 si ya fue aplicada.
+
 ## Reglas
 - Cobertura: CABA y los 40 partidos de Buenos Aires incluidos en la definición de AMBA de Argentina.gob.ar.
 - Envío gratis únicamente en Avellaneda, Lanús y CABA cuando el subtotal de productos (después de descuentos, antes del envío) es >= $50.000 ARS.

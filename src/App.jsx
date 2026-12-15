@@ -12,7 +12,6 @@ import Productos from './pages/Productos'
 import SobreNosotros from './pages/SobreNosotros'
 import GestionEnvios from './pages/GestionEnvios'
 import GestionProductos from './pages/GestionProductos'
-import ConfigEnvios from './pages/ConfigEnvios'
 import Estadisticas from './pages/Estadisticas'
 import './App.css'
 import GestionComercial from './pages/GestionComercial'
@@ -158,7 +157,7 @@ function App() {
   const paginaSegura =
     paginasAdmin.includes(pagina) && !usuarioActual.esAdministrador
       ? 'inicio'
-      : pagina
+      : pagina === 'config-envios' ? 'envios' : pagina
 
   const contenido = {
     inicio: <Dashboard usuario={usuarioActual} onNavigate={setPagina} />,
@@ -172,7 +171,6 @@ function App() {
     'gestion-ofertas': <GestionComercial key="ofertas" modo="ofertas" />,
     precios: <GestionComercial key="precios" modo="precios" />,
     estadisticas: <Estadisticas />,
-    'config-envios': <ConfigEnvios />,
     perfil: !usuarioActual.esAdministrador ? <MiPerfil key={usuarioActual.id} usuario={usuarioActual} onGuardar={guardarPerfil}/> : null,
     nosotros: <SobreNosotros />,
   }
