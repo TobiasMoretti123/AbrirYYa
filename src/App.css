@@ -777,3 +777,16 @@
 .beta-imagen-preview { width: 120px; height: 120px; object-fit: contain; border-radius: 10px; background: #f5f4eb; }
 .producto-imagen-datos input[type=file], .comercial-form input[type=file] { max-width: 100%; padding: 8px; }
 .producto-imagen-datos input::file-selector-button, .comercial-form input::file-selector-button { background: #3e542b; color: white; border: 0; border-radius: 6px; padding: 8px 12px; cursor: pointer; }
+
+/* Cobertura y promoción de envíos */
+.envio-promocion {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid #d6ddbf;
+  border-radius: 9px;
+  background: #edf2e2;
+  color: #3e542b;
+  line-height: 1.5;
+  font-size: 0.9rem;
+}
+.envio-vista > div > strong { text-align: right; }

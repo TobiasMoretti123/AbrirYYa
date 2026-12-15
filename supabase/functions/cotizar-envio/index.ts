@@ -1,5 +1,6 @@
 
 import { createClient } from 'npm:@supabase/supabase-js@2'
+import { consultarCobertura, type Cobertura } from './cobertura.ts'
 
 // Configuración de respuestas HTTP
 const headers = {
@@ -331,32 +332,20 @@ Deno.serve(async (req) => {
         // Validar tarifas
         const tarifaBase = Number(config.base)
         const precioKm = Number(config.por_km)
-        const maxKm = Number(config.max_km)
-
-        const gratisDesde = config.gratis_desde === null
-            ? null
-            : Number(config.gratis_desde)
-
         if (
             config.base == null ||
             config.por_km == null ||
-            config.max_km == null ||
             !Number.isFinite(tarifaBase) ||
             !Number.isFinite(precioKm) ||
-            !Number.isFinite(maxKm) ||
             tarifaBase < 0 ||
-            precioKm < 0 ||
-            maxKm <= 0 ||
-            (
-                gratisDesde !== null &&
-                (!Number.isFinite(gratisDesde) || gratisDesde <= 0)
-            )
+            precioKm < 0
         ) {
             return reply({
                 error: 'Las tarifas de envío no están configuradas correctamente.'
             }, 503)
         }
 
+        let cobertura: Cobertura | null = null
         let destinoFinal: [number, number] | null = null
         let distancia_m = 0
         let direccion = config.origen.trim()
@@ -402,61 +391,45 @@ Deno.serve(async (req) => {
                 }, 429)
             }
 
-            // Preparar dirección de origen
+            // La cobertura se determina por coordenadas, nunca por el texto del domicilio.
+            const puntoValido = (p: unknown): p is [number, number] => Array.isArray(p) && p.length === 2 && p.every(n => typeof n === 'number' && Number.isFinite(n)) && Math.abs(p[0]) <= 90 && Math.abs(p[1]) <= 180
+            if (!puntoValido(ubicacion)) return reply({error:'Ubicación inválida'},400)
+
+            try {
+                cobertura = await consultarCobertura(ubicacion[0], ubicacion[1])
+            } catch {
+                return reply({error:'No pudimos verificar la zona de entrega. Intentá nuevamente en unos segundos.'},503)
+            }
+            if (!cobertura) {
+                return reply({error:'Por el momento hacemos envíos únicamente dentro del AMBA. Podés elegir retiro en el local si está disponible.', codigo:'FUERA_COBERTURA'},400)
+            }
+
             const origen = /\bArgentina\b/i.test(config.origen)
                 ? config.origen.trim()
                 : `${config.origen.trim()}, Argentina`
-
-            const puntoValido = (p: unknown): p is [number, number] => Array.isArray(p) && p.length === 2 && p.every(n => typeof n === 'number' && Number.isFinite(n)) && Math.abs(p[0]) <= 90 && Math.abs(p[1]) <= 180
-            if (ubicacion != null && !puntoValido(ubicacion)) return reply({error:'Ubicación inválida'},400)
             const origenGuardado = [config.origen_lat, config.origen_lng]
-            // Obtener coordenadas
-            const [
-                coordenadasOrigen,
-                coordenadasDestino
-            ] = await Promise.all([
-                puntoValido(origenGuardado) ? Promise.resolve([origenGuardado[1], origenGuardado[0]] as [number,number]) : geocode(origen, 'origen', apiKey),
-                puntoValido(ubicacion) ? Promise.resolve([ubicacion[1], ubicacion[0]] as [number,number]) : geocode(direccion, 'destino', apiKey)
-            ])
+            const coordenadasOrigen = puntoValido(origenGuardado)
+                ? [origenGuardado[1], origenGuardado[0]] as [number, number]
+                : await geocode(origen, 'origen', apiKey)
 
-            destinoFinal = coordenadasDestino
-            // Calcular distancia por calles
-            distancia_m = await calcularDistancia(
-                coordenadasOrigen,
-                coordenadasDestino,
-                apiKey
-            )
-
-            // Verificar zona de cobertura
-            if (distancia_m > maxKm * 1000) {
-                return reply({
-                    error: `Tu domicilio está fuera de nuestra zona de cobertura de ${maxKm} km.`
-                }, 400)
-            }
+            destinoFinal = [ubicacion[1], ubicacion[0]]
+            distancia_m = await calcularDistancia(coordenadasOrigen, destinoFinal, apiKey)
         }
 
-        // Calcular precio del envío
-        const distanciaKm = distancia_m / 1000
-
-        let precio = 0
-
-        const envioGratis =
-            gratisDesde !== null &&
-            subtotal >= gratisDesde
-
-        if (metodo === 'envio' && !envioGratis) {
-            precio = Math.round(
-                (
-                    tarifaBase +
-                    precioKm * distanciaKm
-                ) * 100
-            ) / 100
-        }
-
-        if (!Number.isFinite(precio) || precio < 0) {
-            return reply({
-                error: 'No se pudo calcular un precio válido.'
-            }, 503)
+        // La misma función SQL se usa al cotizar y al confirmar el pedido.
+        // El subtotal recibido es sólo una estimación; al comprar se recalcula
+        // desde productos, cantidades y descuentos registrados en la base.
+        const { data: costo, error: costoError } = await db.rpc('calcular_costo_envio_amba', {
+            p_metodo: metodo,
+            p_zona: cobertura?.zona ?? null,
+            p_subtotal: subtotal,
+            p_base: config.base,
+            p_por_km: config.por_km,
+            p_distancia_m: distancia_m
+        })
+        const precio = Number(costo)
+        if (costoError || costo == null || !Number.isFinite(precio) || precio < 0) {
+            return reply({error:'No se pudo calcular el costo de envío.'},503)
         }
 
         // Guardar cotización
@@ -473,10 +446,12 @@ Deno.serve(async (req) => {
                 precio,
                 destino_lat: destinoFinal?.[1] ?? null,
                 destino_lng: destinoFinal?.[0] ?? null,
+                zona_envio: cobertura?.zona ?? null,
+                municipio_envio: cobertura?.municipio ?? null,
                 version: config.version
             })
             .select(
-                'id, precio, distancia_m, vence, direccion'
+                'id, precio, distancia_m, vence, direccion, zona_envio, municipio_envio'
             )
             .single()
 
