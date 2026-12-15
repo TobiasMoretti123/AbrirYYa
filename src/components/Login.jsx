@@ -23,7 +23,7 @@ function Login({ onLogin, onRegister }) {
     <label htmlFor="login-password">Contraseña</label><PasswordField id="login-password" value={password} onChange={setPassword} required={false} autoComplete="current-password" />
     {error && <p className="error" role="alert">{error}</p>}
     <button type="submit" disabled={cargando}>{cargando ? 'Ingresando...' : 'Ingresar'}</button>
-    <button type="button" onClick={onRegister} disabled={cargando}>Crear una cuenta</button>
+    {onRegister ? <button type="button" onClick={onRegister} disabled={cargando}>Crear una cuenta</button> : <p>Beta privada · Solicitá tu cuenta al administrador.</p>}
   </form></div>
 }
 export default Login

@@ -1,0 +1,4 @@
+# Estadísticas
+Ejecutar únicamente `supabase/migrations/012_ESTADISTICAS.sql` en SQL Editor de Supabase si las migraciones anteriores ya están instaladas. Conservar `.env.local` y `.git` del proyecto original. Iniciar con `npm run dev`.
+Los rankings incluyen solo pedidos entregados, de todo el historial. Productos agrupados por nombre histórico, sumando unidades de todos los cortes y pesos; clientes agrupados por UUID, sumando total de pedidos. El RPC verifica el rol de administrador y devuelve solo los cinco primeros de cada ranking. No se agregan dependencias. Para ampliar, agregar una métrica al RPC y una entrada a `graficos` en Estadisticas.jsx.
+Pruebas: ingresar como administrador, comprobar rankings contra pedidos entregados, cambiar un pedido a entregado y actualizar; verificar que un cliente no vea el menú y que su llamada directa al RPC sea rechazada.

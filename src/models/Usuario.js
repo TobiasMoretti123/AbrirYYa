@@ -13,6 +13,8 @@ export class Cliente extends Usuario {
     super({ ...datos, es_administrador: false })
     this.direccion = datos.direccion
     this.telefono = datos.telefono
+    this.ubicacion = datos.latitud != null && datos.longitud != null ? [datos.latitud, datos.longitud] : null
+    this.referencias = datos.referencias || ""
   }
 }
 

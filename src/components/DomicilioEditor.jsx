@@ -1,0 +1,9 @@
+import {useState} from 'react'
+import MapaUbicacion from './MapaUbicacion'
+import {supabase} from '../services/supabase'
+export default function DomicilioEditor({value,onSave,onCancel,alternativo=false}){
+ const [p,P]=useState(value.ubicacion),[dir,D]=useState(value.direccion||''),[ref,R]=useState(value.referencias||''),[busy,B]=useState(false),[msg,M]=useState(''),[habitual,H]=useState(!alternativo)
+ async function confirmar(point){P(point);D('');B(true);M('Buscando dirección…');try{const {data,error}=await supabase.functions.invoke('cotizar-envio',{body:{accion:'direccion',ubicacion:point}});if(error)throw error;D(data.direccion||'');M(data.exacta?'Verificá la dirección sugerida.':'Completá la dirección exacta para el repartidor.')}catch{M('No pudimos identificar la dirección. Escribila en el campo inferior.')}finally{B(false)}}
+ async function guardar(){B(true);M('');try{await onSave({ubicacion:p,direccion:dir.trim(),referencias:ref.trim()},habitual)}catch(e){M(e.message||'No se pudo guardar el domicilio.')}finally{B(false)}}
+ return <section className="domicilio-editor"><MapaUbicacion value={p} disabled={busy} onConfirm={confirmar}/>{msg&&<p role="status">{msg}</p>}{p&&<><label>Dirección de entrega<input value={dir} maxLength={500} onChange={e=>D(e.target.value)} disabled={busy} placeholder="Calle, número y localidad"/></label><label>Piso, departamento o referencias (opcional)<input value={ref} maxLength={300} onChange={e=>R(e.target.value)} disabled={busy}/></label>{alternativo&&<label className="envio-check"><input type="checkbox" checked={habitual} onChange={e=>H(e.target.checked)} disabled={busy}/> Guardar como mi domicilio habitual</label>}</>}<div className="perfil-acciones">{p&&<button className="envio-guardar" type="button" disabled={busy||!dir.trim()} onClick={guardar}>Guardar domicilio</button>}<button type="button" disabled={busy} onClick={onCancel}>Cancelar</button></div></section>
+}

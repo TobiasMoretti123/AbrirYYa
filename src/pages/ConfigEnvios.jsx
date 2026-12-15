@@ -1,0 +1,21 @@
+import {useEffect,useState} from 'react'
+import MapaUbicacion from '../components/MapaUbicacion'
+import {supabase} from '../services/supabase'
+import {moneda} from '../services/productoService'
+export default function ConfigEnvios(){
+ const [c,S]=useState(null),[msg,M]=useState(''),[busy,B]=useState(false),[error,E]=useState(false)
+ useEffect(()=>{let activo=true;supabase.from('config_envios').select('*').eq('id',true).single().then(({data,error})=>{if(!activo)return;if(error){E(true);M(error.message)}else S(data)});return ()=>{activo=false}},[])
+ const change=(k,v)=>S(a=>({...a,[k]:v,...(k==='origen'?{origen_lat:null,origen_lng:null}:{})}))
+ async function save(e){e.preventDefault();B(true);M('');E(false);try{
+ if((c.habilitado||c.retiro)&&!c.origen.trim())throw Error('Ingresá la dirección de origen.')
+ const values={origen_lat:c.origen_lat??null,origen_lng:c.origen_lng??null,origen:c.origen.trim(),habilitado:c.habilitado,retiro:c.retiro,base:Number(c.base),por_km:Number(c.por_km),max_km:Number(c.max_km),gratis_desde:c.gratis_desde===null?null:Number(c.gratis_desde)}
+ if(![values.base,values.por_km,values.max_km].every(Number.isFinite)||values.base<0||values.por_km<0||values.max_km<=0||values.max_km>100|| (values.gratis_desde!==null&&(!Number.isFinite(values.gratis_desde)||values.gratis_desde<=0)))throw Error('Revisá las tarifas y la cobertura.')
+ const {data,error}=await supabase.from('config_envios').update(values).eq('id',true).select('*').single();if(error)throw error;S(data);M('Configuración guardada')
+ }catch(e){E(true);M(e.message)}finally{B(false)}}
+ return <main className="contenido envio-admin"><h1>Configuración de envíos</h1><p>Administrá las tarifas y la zona de cobertura de Abrir Y Ya.</p>{c?<form className="envio-admin-form" onSubmit={save}>
+ <fieldset disabled={busy} className="envio-panel"><legend>Origen de los envíos</legend><label>Dirección del emprendimiento<input required={c.habilitado||c.retiro} maxLength={240} placeholder="Calle, número, localidad y provincia" value={c.origen} onChange={e=>change('origen',e.target.value)}/></label><MapaUbicacion key={c.origen} value={c.origen_lat!=null?[c.origen_lat,c.origen_lng]:null} disabled={busy} onConfirm={p=>S(a=>({...a,origen_lat:p[0],origen_lng:p[1]}))}/>{c.origen_lat!=null&&<small>✓ Origen confirmado. Guardá la configuración.</small>}</fieldset>
+ <fieldset disabled={busy} className="envio-panel"><legend>Tarifas</legend><div className="envio-direccion">{[['base','Tarifa base ($)'],['por_km','Precio por kilómetro ($)'],['max_km','Distancia máxima de entrega (km)']].map(([k,l])=><label className={k==='max_km'?'envio-ancho':''} key={k}>{l}<input type="number" required step="0.01" min={k==='max_km'?0.01:0} max={k==='max_km'?100:9999999999.99} value={c[k]} onChange={e=>change(k,e.target.value)}/></label>)}</div><small>Tarifa base + precio por kilómetro de ida.</small></fieldset>
+ <fieldset disabled={busy} className="envio-panel"><legend>Opciones adicionales</legend><label className="envio-check"><input type="checkbox" checked={c.habilitado} onChange={e=>change('habilitado',e.target.checked)}/> Habilitar envíos a domicilio</label><label className="envio-check"><input type="checkbox" checked={c.retiro} onChange={e=>change('retiro',e.target.checked)}/> Permitir retiro en el local</label><label className="envio-check"><input type="checkbox" checked={c.gratis_desde!==null} onChange={e=>change('gratis_desde',e.target.checked?'':null)}/> Habilitar envío gratuito por importe</label>{c.gratis_desde!==null&&<label>Envío gratuito desde ($)<input type="number" required min="0.01" step="0.01" max="9999999999.99" value={c.gratis_desde} onChange={e=>change('gratis_desde',e.target.value)}/></label>}<small>Las compras están disponibles las 24 horas.</small></fieldset>
+ <section className="envio-panel envio-vista"><h2>Vista previa de tarifas</h2>{[1,2,3,5,8,10,15,20].map(d=><div key={d}><span>{d} km</span><strong>{d>Number(c.max_km)?'Fuera de cobertura':moneda(Number(c.base)+Number(c.por_km)*d)}</strong></div>)}<small>Sin aplicar envío gratuito.</small></section>
+ <button className="envio-guardar" disabled={busy}>{busy?'Guardando…':'Guardar configuración'}</button></form>:!msg&&<p>Cargando configuración…</p>}<p className={error?'error':'envio-aviso'} role="status">{msg}</p></main>
+}

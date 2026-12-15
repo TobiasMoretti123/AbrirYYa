@@ -12,10 +12,16 @@ import Productos from './pages/Productos'
 import SobreNosotros from './pages/SobreNosotros'
 import GestionEnvios from './pages/GestionEnvios'
 import GestionProductos from './pages/GestionProductos'
+import ConfigEnvios from './pages/ConfigEnvios'
+import Estadisticas from './pages/Estadisticas'
 import './App.css'
 import GestionComercial from './pages/GestionComercial'
+import MiPerfil from './pages/MiPerfil'
+import { actualizarPerfil } from './services/usuarioService'
 import Carrito from './components/Carrito'
 import { crearPedido } from './services/pedidoService'
+
+const betaPrivada = import.meta.env.VITE_REGISTRO_PUBLICO !== 'true'
 
 function App() {
   const [usuarioActual, setUsuarioActual] = useState(null)
@@ -46,20 +52,25 @@ function App() {
     setAvisoCompra('Producto agregado al carrito.')
     return true
   }
-  async function comprar() {
+  async function comprar(cotizacion) {
     if(comprando || !carrito.length) return
     setComprando(true); setErrorCompra('')
     try {
       const clave=solicitud || crypto.randomUUID()
       setSolicitud(clave)
-      await crearPedido(carrito,clave)
+      await crearPedido(carrito,clave,cotizacion)
       cambiarCarrito(()=>[])
       setCarritoAbierto(false)
       setAvisoCompra('¡Pedido confirmado! Nos pondremos en contacto para coordinar la entrega.')
     } catch(err) {
       console.error("Error al confirmar pedido", {code:err.code,message:err.message,details:err.details,hint:err.hint})
-      setErrorCompra(err.message==='Precio actualizado'||err.message==='Producto no disponible'?'Un producto cambió de precio o disponibilidad. Quitalo del carrito y volvé a seleccionarlo desde el catálogo actualizado.':err.code==='PGRST202'?'El sistema de pedidos todavía no está disponible. Avisale al administrador.':err.message==='Datos de entrega incompletos'?'Faltan datos de entrega en tu cuenta. Contactá al administrador.':'No pudimos confirmar el pedido. Intentá nuevamente sin modificar el carrito.')
+      setErrorCompra(err.message==='Precio actualizado'||err.message==='Producto no disponible'?'Un producto cambió de precio o disponibilidad. Quitalo del carrito y volvé a seleccionarlo desde el catálogo actualizado.':err.code==='PGRST202'?'El sistema de pedidos todavía no está disponible. Avisale al administrador.':['Cotización vencida o inválida','Cotización modificada','Configuración de envío modificada','Fuera de cobertura'].includes(err.message)?'La cotización ya no es válida. Volvé a calcular la entrega.':err.message==='Datos de entrega incompletos'?'Faltan datos de entrega en tu cuenta. Contactá al administrador.':'No pudimos confirmar el pedido. Intentá nuevamente sin modificar el carrito.')
     } finally {setComprando(false)}
+  }
+
+  async function guardarPerfil(datos) {
+    const perfil=await actualizarPerfil({...usuarioActual,...datos})
+    setUsuarioActual(crearUsuarioDesdePerfil(perfil))
   }
 
   const cargarPerfil = useCallback(async (user) => {
@@ -106,6 +117,7 @@ function App() {
   }
 
   async function handleRegister(datos) {
+    if (betaPrivada) throw new Error('Registro por invitación durante la beta.')
     setError('')
     const resultado = await registrarCliente(datos)
     setMostrarRegistro(false)
@@ -133,15 +145,15 @@ function App() {
 
   if (!sesionCargada) return <main className="contenido"><p>Cargando sesión...</p></main>
 
-  if (mostrarRegistro && !usuarioActual) {
+  if (!betaPrivada && mostrarRegistro && !usuarioActual) {
     return <><Registro onRegister={handleRegister} onCancel={() => setMostrarRegistro(false)} />{error && <p className="error">{error}</p>}</>
   }
 
   if (!usuarioActual) {
-    return <><Login onLogin={handleLogin} onRegister={() => setMostrarRegistro(true)} />{error && <p className="error">{error}</p>}</>
+    return <><Login onLogin={handleLogin} onRegister={betaPrivada ? undefined : () => setMostrarRegistro(true)} />{error && <p className="error">{error}</p>}</>
   }
 
- const paginasAdmin = ['usuarios', 'envios', 'gestion-productos', 'gestion-mixes', 'gestion-ofertas', 'precios']
+ const paginasAdmin = ['usuarios', 'envios', 'gestion-productos', 'gestion-mixes', 'gestion-ofertas', 'precios', 'estadisticas', 'config-envios']
 
   const paginaSegura =
     paginasAdmin.includes(pagina) && !usuarioActual.esAdministrador
@@ -159,13 +171,16 @@ function App() {
     'gestion-mixes': <GestionComercial key="mix" modo="mix" />,
     'gestion-ofertas': <GestionComercial key="ofertas" modo="ofertas" />,
     precios: <GestionComercial key="precios" modo="precios" />,
+    estadisticas: <Estadisticas />,
+    'config-envios': <ConfigEnvios />,
+    perfil: !usuarioActual.esAdministrador ? <MiPerfil key={usuarioActual.id} usuario={usuarioActual} onGuardar={guardarPerfil}/> : null,
     nosotros: <SobreNosotros />,
   }
 
   return <>
     <Menu usuario={usuarioActual} pagina={paginaSegura} onNavigate={setPagina} onLogout={handleLogout} cantidadCarrito={carrito.reduce((s,p)=>s+p.cantidad,0)} onCarrito={()=>setCarritoAbierto(true)} />
     {avisoCompra && <p className="carrito-aviso" role="status">{avisoCompra}</p>}
-    {!usuarioActual.esAdministrador && carritoAbierto && <Carrito items={carrito} onCantidad={(id,cantidad)=>cambiarCarrito(a=>a.map(p=>p.id===id?{...p,cantidad}:p).filter(p=>p.cantidad>0))} onCerrar={()=>setCarritoAbierto(false)} onComprar={comprar} ocupado={comprando} error={errorCompra} />}
+    {!usuarioActual.esAdministrador && carritoAbierto && <Carrito usuario={usuarioActual} onGuardarDomicilio={guardarPerfil} items={carrito} onCantidad={(id,cantidad)=>cambiarCarrito(a=>a.map(p=>p.id===id?{...p,cantidad}:p).filter(p=>p.cantidad>0))} onCerrar={()=>setCarritoAbierto(false)} onComprar={comprar} ocupado={comprando} error={errorCompra} />}
     {contenido[paginaSegura] ?? contenido.inicio}
     {error && <p className="error">{error}</p>}
   </>

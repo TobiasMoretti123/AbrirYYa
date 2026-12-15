@@ -720,3 +720,60 @@
 .estrella-llena{color:#c28a19;} .estrella-vacia{color:#a4a695;}
 .resena-visual small{color:#3e542b;font-weight:600;}
 .envios-panel .pedido-resena .resena-estrellas button:hover{background:#f4e6c9;color:#a66f0b;}
+
+/* Panel de estadísticas */
+.estadisticas-cabecera{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}.estadisticas-cabecera h1{margin:0}.estadisticas-cabecera p{color:#687058}.estadisticas-cabecera button{background:#3e542b;color:white;border:1px solid #3e542b;border-radius:9px;padding:12px 16px;font:inherit;cursor:pointer}.estadisticas-cabecera button:disabled{opacity:.55;cursor:default}.estadisticas-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:20px}.estadisticas-panel .estadistica-card{margin:0;min-width:0;padding:24px}.estadistica-card h2{margin:0;font-size:22px}.estadistica-ranking{list-style:none;padding:0;margin:24px 0 0;display:grid;gap:20px}.estadistica-etiqueta{display:flex;justify-content:space-between;gap:12px;align-items:baseline;color:#344c29}.estadistica-etiqueta span{overflow-wrap:anywhere}.estadistica-etiqueta strong{white-space:nowrap;font-variant-numeric:tabular-nums}.estadistica-pista{height:19px;background:#edf0e4;border-radius:5px;overflow:hidden;margin-top:7px}.estadistica-pista>div{height:100%;border-radius:5px}.estadistica-ranking small{display:block;color:#687058;margin-top:5px}.estadisticas-reserva{border:1px dashed #cbd4b6;border-radius:15px;text-align:center;padding:30px;margin-top:24px;color:#3e542b}.estadisticas-reserva p{color:#687058;margin-bottom:0}
+
+.envio-config{display:grid;gap:12px;padding:16px;background:#f5f1df;border-radius:12px;margin:12px 0;color:#3e542b}.envio-config label{display:grid;gap:5px}.envio-config input:not([type=checkbox]),.envio-config select{padding:9px;border:1px solid #a5ad90;border-radius:6px;width:100%;box-sizing:border-box}.envio-config input[type=checkbox]{justify-self:start}.envio-config button{padding:10px;border:0;border-radius:8px;background:#3e542b;color:white}
+
+/* Sistema visual común de formularios */
+:root{--campo-borde:#cbd4bd;--campo-fondo:#fff;--campo-texto:#344c29;--campo-radio:9px;--campo-foco:#8b9b57}
+#root :is(form,.envio-config,.envios-filtros,.envios-confirmacion,.abm-barra,.producto-toolbar,.catalogo-card,.envios-panel) :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden]),select,textarea){font:inherit;color:var(--campo-texto);background:var(--campo-fondo);border:1px solid var(--campo-borde);border-radius:var(--campo-radio);padding:11px 12px;min-height:44px;max-width:100%;box-sizing:border-box}
+#root :is(form,.envio-config,.envios-filtros,.envios-confirmacion,.abm-barra,.producto-toolbar,.catalogo-card,.envios-panel) :is(input,select,textarea):focus-visible{outline:2px solid var(--campo-foco);outline-offset:2px}
+#root :is(form,.envio-config) :is(input[type=checkbox],input[type=radio]){accent-color:#3e542b;width:18px;height:18px;flex:none;margin:0;vertical-align:middle}
+#root :is(.login-box,.abm-formulario) .password-container input{padding-right:52px}
+#root :is(form,.envio-config) textarea{resize:vertical}
+#root :is(form,.envio-config) label{color:#3e542b;font-weight:700;font-size:14px}
+#root :is(form,.envio-config) :is(input,select,textarea):disabled{opacity:.65;cursor:not-allowed}
+.envio-admin{max-width:850px;margin-inline:auto}.envio-admin-form{display:grid;gap:18px;margin-top:24px}.envio-panel{min-width:0;margin:0;background:#fffdf7;border:1px solid #d6ddbf;border-radius:16px;padding:20px;display:grid;gap:14px;color:#3e542b}.envio-panel legend{font-weight:800;padding:0 8px;color:#3e542b}.envio-panel label,.envio-direccion label{display:grid;gap:7px;min-width:0}.envio-panel input:not([type=checkbox]){width:100%}.envio-direccion{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.envio-ancho{grid-column:1/-1}.envio-panel label.envio-check{display:flex;align-items:center;gap:10px}.envio-panel small{color:#687058}.envio-vista h2{font-size:18px;margin:0}.envio-vista>div,.envio-resumen>div,.envio-resultado>div{display:flex;justify-content:space-between;gap:12px;align-items:center}.envio-vista>div{padding-bottom:10px;border-bottom:1px solid #e5e9d7}.envio-guardar{background:#3e542b;color:white;border:0;border-radius:9px;padding:13px;font-weight:700}.envio-guardar:disabled{opacity:.6}.envio-aviso{color:#3e542b}.envio-carrito{background:#fffdf7;border:1px solid #d6ddbf;padding:16px;gap:16px}.envio-resultado{display:grid;gap:10px;border-top:1px solid #e5e9d7;padding-top:14px}.envio-resultado p{margin:0;line-height:1.5}.envio-resumen{display:grid;gap:10px;padding:12px 0}.envio-resultado button{justify-self:start}.envio-guardar:focus-visible{outline:2px solid #8b9b57;outline-offset:2px}@media(max-width:480px){.envio-direccion{grid-template-columns:1fr}.envio-panel{padding:15px}}
+
+.envio-mapa-panel {display:grid;gap:10px;padding:14px;border:1px solid #cbd4bd;border-radius:12px;background:#fffdf7;color:#3e542b;margin:12px 0;min-width:0;}
+.envio-mapa-panel h3,.envio-mapa-panel p {margin:0;}
+.envio-mapa {height:260px;width:100%;border-radius:8px;isolation:isolate;z-index:0;}
+.envio-mapa-panel button {background:#3e542b;color:white;border:1px solid #3e542b;border-radius:8px;padding:10px;font:inherit;cursor:pointer;}
+.envio-mapa-panel button.envio-gps {background:#fffdf7;color:#3e542b;}
+.envio-mapa-panel button:disabled {opacity:.5;cursor:not-allowed;}
+.envio-pin span {display:block;width:26px;height:26px;background:#3e542b;border:3px solid white;border-radius:50% 50% 50% 0;transform:rotate(-45deg);box-shadow:0 2px 5px #0005;}
+
+.domicilio-editor { display:grid; gap:12px; margin-top:12px; }
+.envio-panel > button { margin-top:10px; }
+.envio-panel > label { display:grid; gap:6px; margin-bottom:10px; }
+.envio-panel .envio-check { display:flex; align-items:center; }
+
+/* Perfil y editor de domicilio: controles compartidos con el carrito */
+.perfil-cliente {display:grid;gap:20px;width:100%;box-sizing:border-box;}
+.perfil-cliente > h1,.perfil-cliente > p,.perfil-cliente .envio-panel h2,.perfil-cliente .envio-panel p,.domicilio-editor p {margin:0;}
+.perfil-cliente > p {color:#687058;}
+.perfil-cliente .envio-panel {padding:clamp(16px,3vw,28px);gap:16px;}
+.perfil-campos {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;}
+.perfil-campos label,.domicilio-editor label {display:grid;gap:7px;min-width:0;color:#3e542b;font-size:14px;font-weight:700;}
+#root .domicilio-editor input:not([type=checkbox]) {width:100%;min-width:0;min-height:44px;padding:11px 12px;box-sizing:border-box;font:inherit;font-weight:400;color:#344c29;background:white;border:1px solid #cbd4bd;border-radius:9px;}
+#root .domicilio-editor input[type=checkbox] {width:18px;height:18px;accent-color:#3e542b;flex:none;}
+.perfil-acciones {display:flex;gap:10px;flex-wrap:wrap;}
+#root .perfil-cliente .envio-panel > button,#root .perfil-acciones > button {width:auto;min-height:44px;margin:0;padding:11px 18px;border:1px solid #3e542b;border-radius:9px;background:#fffdf7;color:#3e542b;font:inherit;font-weight:700;cursor:pointer;}
+#root .perfil-cliente .envio-panel > button {justify-self:start;}
+#root .perfil-acciones > button.envio-guardar {background:#3e542b;color:white;}
+#root .perfil-cliente .envio-panel > button:hover:not(:disabled),#root .perfil-acciones > button:hover:not(:disabled) {background:#e6edda;color:#344c29;}
+#root .perfil-acciones > button.envio-guardar:hover:not(:disabled) {background:#2d4324;color:white;}
+#root .perfil-acciones > button:disabled {opacity:.55;cursor:not-allowed;}
+#root .perfil-cliente button:focus-visible,#root .domicilio-editor :is(button,input):focus-visible {outline:2px solid #8b9b57;outline-offset:2px;}
+.domicilio-editor {min-width:0;display:grid;gap:14px;margin:0;padding:0;}
+.domicilio-editor .envio-mapa-panel {margin:0;padding:0;border:0;background:transparent;}
+.domicilio-editor .envio-mapa {height:clamp(260px,40vw,380px);}
+.domicilio-editor .envio-mapa-panel button {min-height:44px;font-weight:700;}
+.domicilio-editor .envio-mapa-panel p:empty {display:none;}
+@media(max-width:600px){.perfil-campos{grid-template-columns:1fr}.perfil-acciones>button{flex:1 1 140px}.perfil-cliente .envio-panel>button{justify-self:stretch}}
+
+.beta-imagen-preview { width: 120px; height: 120px; object-fit: contain; border-radius: 10px; background: #f5f4eb; }
+.producto-imagen-datos input[type=file], .comercial-form input[type=file] { max-width: 100%; padding: 8px; }
+.producto-imagen-datos input::file-selector-button, .comercial-form input::file-selector-button { background: #3e542b; color: white; border: 0; border-radius: 6px; padding: 8px 12px; cursor: pointer; }

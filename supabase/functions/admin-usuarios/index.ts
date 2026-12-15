@@ -57,9 +57,9 @@ Deno.serve(async req => {
     const direccion = texto(datos.direccion), telefono = texto(datos.telefono), password = texto(datos.password)
     const es_administrador = datos.es_administrador === true
     if (nombre.length < 2 || apellido.length < 2 || !emailValido(email)) return respuesta({ error: 'Completá nombre, apellido y un email válido' }, 400)
-    if (!es_administrador && (!direccion || !telefonoValido(telefono))) return respuesta({ error: 'El cliente requiere dirección y teléfono' }, 400)
+    if (!es_administrador && (!telefonoValido(telefono))) return respuesta({ error: 'El cliente requiere teléfono válido' }, 400)
     if (password && !passwordValida(password)) return respuesta({ error: 'La contraseña requiere 8 caracteres, mayúscula, minúscula, número y símbolo' }, 400)
-    const perfil = { nombre, apellido, email, direccion: es_administrador ? null : direccion, telefono: es_administrador ? null : telefono, es_administrador }
+    const perfil = { nombre, apellido, email, direccion: es_administrador ? null : (direccion || null), telefono: es_administrador ? null : telefono, es_administrador }
     if (accion === 'crear') {
       if (!passwordValida(password)) return respuesta({ error: 'Ingresá una contraseña segura para crear el usuario' }, 400)
       // El trigger crea inicialmente un cliente. Estos valores temporales satisfacen su restricción.
@@ -75,7 +75,7 @@ Deno.serve(async req => {
     }
     if (!id) return respuesta({ error: 'Falta el ID' }, 400)
     if (id === user.id && !es_administrador) return respuesta({ error: 'No podés quitarte el rol administrador' }, 400)
-    const { data: anterior, error: prevError } = await admin.from('usuarios').select('email,es_administrador').eq('id', id).single()
+    const { data: anterior, error: prevError } = await admin.from('usuarios').select('email,es_administrador,direccion').eq('id', id).single()
     if (prevError) throw prevError
     if (anterior.es_administrador && !es_administrador) {
       const { count, error: countError } = await admin.from('usuarios').select('id', { count: 'exact', head: true }).eq('es_administrador', true)
@@ -87,7 +87,7 @@ Deno.serve(async req => {
     if (password) cambiosAuth.password = password
     const { error: authUpdateError } = await admin.auth.admin.updateUserById(id, cambiosAuth)
     if (authUpdateError) throw authUpdateError
-    const { error: updateError } = await admin.from('usuarios').update(perfil).eq('id', id)
+    const { error: updateError } = await admin.from('usuarios').update({...perfil,...(es_administrador || anterior.direccion !== perfil.direccion ? {latitud:null,longitud:null,referencias:null}: {})}).eq('id', id)
     if (updateError) throw updateError
     return respuesta({ ok: true })
   } catch (e) {

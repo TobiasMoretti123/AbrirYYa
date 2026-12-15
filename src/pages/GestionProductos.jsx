@@ -1,3 +1,4 @@
+import VistaImagen from '../components/VistaImagen'
 
 import { useEffect, useState } from 'react'
 import {
@@ -566,20 +567,12 @@ export default function GestionProductos() {
                   key={corte}
                 >
 
-                  {form.imagenes[corte] ? (
-                    <img
-                      src={imagenUrl(form.imagenes[corte])}
-                      alt={corte}
-                    />
-                  ) : (
-                    <div className="producto-imagen-vacia">
-                      Sin imagen
-                    </div>
-                  )}
+                  <VistaImagen archivo={form.archivos[corte]} ruta={form.imagenes[corte]} alt={corte} />
 
                   <div className="producto-imagen-datos">
 
                     <strong>{corte}</strong>
+                    {(form.archivos[corte] || form.imagenes[corte]) && <button type="button" className="producto-eliminar" disabled={cargando} onClick={() => setForm(a => ({...a, imagenes:{...a.imagenes,[corte]:null}, archivos:{...a.archivos,[corte]:null}}))}>Quitar imagen</button>}
 
                     <input
                       type="file"

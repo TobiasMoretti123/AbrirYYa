@@ -1,6 +1,6 @@
 import { supabase } from './supabase'
-export async function crearPedido(items, solicitud) {
- const {data,error}=await supabase.rpc('crear_pedido',{p_items:items.map(({id,cantidad,precio})=>({id,cantidad,precio})),p_solicitud:solicitud})
+export async function crearPedido(items, solicitud, cotizacion) {
+ const {data,error}=await supabase.rpc('crear_pedido',{p_items:items.map(({id,cantidad,precio})=>({id,cantidad,precio})),p_solicitud:solicitud,p_cotizacion:cotizacion})
  if(error) throw error
  return data
 }

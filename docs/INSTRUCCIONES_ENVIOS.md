@@ -1,0 +1,6 @@
+# Envíos a demanda
+1. Hacer respaldo y probar en una instancia de pruebas. Aplicar 012 si falta y luego 013_ENVIOS.sql una sola vez y 014_COMPRAS_24HS.sql. La RPC anterior queda deshabilitada para impedir omitir el envío.
+2. Crear clave openrouteservice y verificar condiciones comerciales, límites y privacidad. Desde la raíz: `npx supabase secrets set ORS_API_KEY=TU_CLAVE` y `npx supabase functions deploy cotizar-envio` (proyecto previamente vinculado). No guardar la clave en React ni Git.
+3. En administración configurar origen, tarifas en ARS por km de ida, horario argentino (sin cruce de medianoche), cobertura y habilitar métodos. Ambos comienzan deshabilitados. Probar domicilios reales antes de habilitar.
+4. Cliente cotiza y confirma dentro de diez minutos. El servidor recalcula precios y envío; los pedidos anteriores conservan sus importes. Si cambia la configuración, volver a cotizar.
+5. Probar retiro, envío, fuera de cobertura, envío gratis, compra fuera de horario (debe permitirse), cliente intentando modificar configuración, cotización ajena y repetición de compra. No hay cobro online. No se incluyen múltiples domicilios guardados, límite simultáneo, ETA ni repartidores todavía. Las direcciones se transmiten al proveedor de mapas; informar al cliente. Antes de producción añadir cuotas de llamadas y limpieza periódica de cotizaciones expiradas.

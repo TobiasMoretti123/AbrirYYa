@@ -16,7 +16,6 @@ function Registro({ onRegister, onCancel }) {
     if (!emailValido(form.email)) return setError('Ingresá un email válido.')
     if (!passwordValida(form.password)) return setError('La contraseña debe tener 8 caracteres, mayúscula, minúscula, número y símbolo.')
     if (form.password !== form.confirmarPassword) return setError('Las contraseñas no coinciden.')
-    if (!form.direccion.trim()) return setError('Ingresá una dirección.')
     if (!telefonoValido(form.codigoArea, form.numeroTelefono)) return setError('Ingresá un celular argentino válido: área sin 0 y número sin 15, 10 dígitos en total.')
     setCargando(true)
     try {
@@ -34,7 +33,6 @@ function Registro({ onRegister, onCancel }) {
     <PasswordRequirements password={form.password} />
     <label htmlFor="registro-confirmar">Confirmar contraseña</label><PasswordField id="registro-confirmar" value={form.confirmarPassword} onChange={v => cambiar('confirmarPassword', v)} required />
     {form.confirmarPassword && <p className={form.password === form.confirmarPassword ? 'requisito-valido' : 'requisito-error'}>{form.password === form.confirmarPassword ? '✓ Las contraseñas coinciden' : '✗ Las contraseñas no coinciden'}</p>}
-    <label htmlFor="registro-direccion">Dirección</label><input id="registro-direccion" value={form.direccion} onChange={e => cambiar('direccion', e.target.value)} autoComplete="street-address" required />
     <label>Celular argentino</label><TelefonoField codigoArea={form.codigoArea} numeroTelefono={form.numeroTelefono} onArea={v => cambiar('codigoArea', v)} onNumero={v => cambiar('numeroTelefono', v)} /><small>Ejemplo: +54 9 | 11 | 12345678</small>
     {error && <p className="error" role="alert">{error}</p>}{mensaje && <p role="status">{mensaje}</p>}
     <button type="submit" disabled={cargando}>{cargando ? 'Registrando...' : 'Registrarme'}</button><button type="button" onClick={onCancel} disabled={cargando}>Volver</button>

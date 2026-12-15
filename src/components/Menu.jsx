@@ -14,11 +14,13 @@ function Menu({ usuario, pagina, onNavigate, onLogout, cantidadCarrito, onCarrit
           { id: 'gestion-mixes', texto: 'Gestionar mixes' },
           { id: 'gestion-ofertas', texto: 'Gestionar ofertas' },
           { id: 'precios', texto: 'Actualizar precios' },
+          { id: 'config-envios', texto: 'Configuración de envíos' },
+          { id: 'estadisticas', texto: 'Estadísticas' },
         ]
       : []),
     { id: 'productos', texto: 'Productos' },
     { id: 'mixes', texto: 'Mixes' },
-    ...(!usuario.esAdministrador ? [{id:'pedidos',texto:'Mis pedidos'}] : []),
+    ...(!usuario.esAdministrador ? [{id:'pedidos',texto:'Mis pedidos'},{id:'perfil',texto:'Mi perfil'}] : []),
     { id: 'nosotros', texto: 'Sobre nosotros' },
   ]
 
@@ -41,7 +43,7 @@ function Menu({ usuario, pagina, onNavigate, onLogout, cantidadCarrito, onCarrit
       <nav className={`nav-links ${abierto?'nav-abierto':''}`} aria-label="Menú principal">
         {usuario.esAdministrador ? <>
           <button className="nav-enlace" onClick={()=>onNavigate('inicio')}>Inicio</button>
-          {[['Administración',enlaces.slice(1,7)],['Tienda',enlaces.slice(7)]].map(([titulo,items])=><details className="nav-grupo" key={titulo}><summary className={`nav-enlace ${items.some(e=>e.id===pagina)?'activo':''}`}>{titulo} ▾</summary><div className="nav-desplegable">{items.map(e=><button key={e.id} className={`nav-enlace ${pagina===e.id?'activo':''}`} onClick={ev=>{ev.currentTarget.closest('details').open=false;setAbierto(false);onNavigate(e.id)}}>{e.texto}</button>)}</div></details>)}
+          {[['Administración',enlaces.slice(1,9)],['Tienda',enlaces.slice(9)]].map(([titulo,items])=><details className="nav-grupo" key={titulo}><summary className={`nav-enlace ${items.some(e=>e.id===pagina)?'activo':''}`}>{titulo} ▾</summary><div className="nav-desplegable">{items.map(e=><button key={e.id} className={`nav-enlace ${pagina===e.id?'activo':''}`} onClick={ev=>{ev.currentTarget.closest('details').open=false;setAbierto(false);onNavigate(e.id)}}>{e.texto}</button>)}</div></details>)}
         </> : enlaces.map(e=><button key={e.id} className={`nav-enlace ${pagina===e.id?'activo':''}`} onClick={()=>{setAbierto(false);onNavigate(e.id)}}>{e.texto}</button>)}
       </nav>
 

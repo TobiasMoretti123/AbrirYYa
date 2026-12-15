@@ -1,7 +1,7 @@
 import { supabase } from './supabase'
 import { emailValido, passwordValida } from '../utils/validaciones'
 export async function obtenerPerfil(id) {
-  const { data, error } = await supabase.from('usuarios').select('id, nombre, apellido, email, direccion, telefono, es_administrador').eq('id', id).single()
+  const { data, error } = await supabase.from('usuarios').select('id, nombre, apellido, email, direccion, telefono, es_administrador, latitud, longitud, referencias').eq('id', id).single()
   if (error) throw error
   return data
 }
@@ -23,4 +23,10 @@ export async function iniciarSesion(email, password) {
 export async function cerrarSesion() {
   const { error } = await supabase.auth.signOut()
   if (error) throw error
+}
+
+export async function actualizarPerfil(u) {
+ const {error}=await supabase.rpc('actualizar_mi_perfil',{p_nombre:u.nombre,p_apellido:u.apellido,p_telefono:u.telefono,p_direccion:u.direccion??null,p_lat:u.ubicacion?.[0]??null,p_lng:u.ubicacion?.[1]??null,p_referencias:u.referencias??null})
+ if(error) throw error
+ return obtenerPerfil(u.id)
 }
