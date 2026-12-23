@@ -46,3 +46,34 @@ export function datosProducto(form, cortes) {
     }))
   }
 }
+
+export function numeroPedido(pedido) {
+  return pedido.numero_pedido == null ? 'Sin número' : `#${String(pedido.numero_pedido).padStart(6, '0')}`
+}
+
+export function filtrarPedidosAdmin(pedidos, busqueda, estado = 'Todos') {
+  const texto = normalizarBusqueda(busqueda)
+  return pedidos.filter(p =>
+    (estado === 'Todos' || p.estado === estado) &&
+    normalizarBusqueda([p.nombre, numeroPedido(p), p.numero_pedido, p.id, p.email].join(' ')).includes(texto)
+  )
+}
+
+export function filtrarOfertasAdmin(ofertas, busqueda, estado = 'todos', peso = 'todos') {
+  const texto = normalizarBusqueda(busqueda)
+  return ofertas.filter(o =>
+    (estado === 'todos' || Boolean(o.activo) === (estado === 'activa')) &&
+    (peso === 'todos' || String(o.peso) === String(peso)) &&
+    normalizarBusqueda(o.nombre).includes(texto)
+  )
+}
+
+// Usar los datos históricos del pedido, nunca los precios vigentes del catálogo.
+export function resumenCompra(pedido) {
+  const items = Array.isArray(pedido.pedido_detalles) ? pedido.pedido_detalles : []
+  const subtotal = pedido.subtotal_productos != null
+    ? Number(pedido.subtotal_productos)
+    : Math.round(items.reduce((s, d) => s + Number(d.precio) * Number(d.cantidad), 0) * 100) / 100
+  const envio = Number(pedido.costo_envio ?? 0)
+  return { items, subtotal, envio, total: Number(pedido.total) }
+}

@@ -3,7 +3,8 @@ import ConfigEnvios from './ConfigEnvios'
 import Modal, { AccionesModal } from '../components/Modal'
 import {cargarPedidos,cargarMisPedidos,cambiarEstadoPedido,ocultarPedidoCancelado,guardarResena} from '../services/pedidoService'
 import {moneda} from '../services/productoService'
-const numeroPedido=p=>p.numero_pedido==null?'Sin número':`#${String(p.numero_pedido).padStart(6,'0')}`
+import PanelListado from '../components/PanelListado'
+import {numeroPedido, filtrarPedidosAdmin, resumenCompra} from '../utils/listadosAdmin'
 const fechaPedido=p=>new Date(p.creado_en).toLocaleString('es-AR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:false})
 const estados=['Pendiente','Confirmado','En preparación','En camino','Entregado','Cancelado']
 const estadosVisibles=estados
@@ -23,9 +24,9 @@ export default function GestionEnvios({clienteId=null}) {
  }
 
  const verConfiguracion = admin && seccion === 'configuracion'
- return <main className="contenido gestion-productos envios-panel">
-   <h1>{admin?'Gestión de envíos':'Mis pedidos'}</h1>
-   <p>{admin?(verConfiguracion?'Administrá las tarifas y condiciones de entrega.':'Administrá los pedidos de tus clientes.'):'Consultá el estado de tus compras.'}</p>
+ return <main className={`contenido gestion-productos envios-panel ${admin && !verConfiguracion ? 'admin-listado-pagina envios-listado-pagina' : ''}`}>
+   <div className="admin-listado-titulo"><div><h1>{admin?'Gestión de envíos':'Mis pedidos'}</h1>
+   <p>{admin?(verConfiguracion?'Administrá las tarifas y condiciones de entrega.':'Administrá los pedidos de tus clientes.'):'Consultá el estado de tus compras.'}</p></div></div>
    {admin && <div className="envios-pestanas" role="group" aria-label="Secciones de gestión de envíos">
      <button type="button" aria-pressed={!verConfiguracion} className={!verConfiguracion?'seleccionado':''} disabled={configOcupada} onClick={()=>cambiarSeccion('pedidos')}>Pedidos</button>
      <button type="button" aria-pressed={verConfiguracion} className={verConfiguracion?'seleccionado':''} onClick={()=>cambiarSeccion('configuracion')}>Configuración</button>
@@ -50,11 +51,28 @@ function ListadoPedidos({clienteId=null}){
  function elegir(c){M('');K(c)}
  async function eliminar(){if(!borrar||ocupado)return;O(true);E('');try{await ocultarPedidoCancelado(borrar.id);S(a=>a.filter(p=>p.id!==borrar.id));D(null)}catch(err){console.error(err);E('No pudimos eliminar el pedido. Actualizá la lista e intentá nuevamente.');D(null)}finally{O(false)}}
  async function guardar(){if(!cambio||ocupado||(cambio.estado==='Cancelado'&&!motivo.trim()))return;O(true);E('');try{await cambiarEstadoPedido(cambio.id,cambio.anterior,cambio.estado,motivo.trim());S(a=>a.map(p=>p.id===cambio.id?{...p,estado:cambio.estado,motivo_cancelacion:cambio.estado==='Cancelado'?motivo.trim():null}:p));K(null)}catch(err){console.error(err);K(null);E('No pudimos cambiar el estado. Actualizá la lista e intentá nuevamente.')}finally{O(false)}}
- const visibles=pedidos.filter(p=>(filtro==='Todos'||p.estado===filtro)&&`${p.nombre} ${numeroPedido(p)} ${p.numero_pedido ?? ''} ${p.id} ${p.email}`.toLowerCase().includes(buscar.trim().toLowerCase()))
+ const visibles=filtrarPedidosAdmin(pedidos,buscar,filtro)
+ const detalle=pedidos.find(p=>p.id===abierto)
+ useEffect(()=>{if(abierto && !detalle && !cargando) A(null)},[abierto,detalle,cargando])
+ const filtros=<>
+   {admin&&<label className="admin-listado-busqueda">Buscar pedido<input type="search" placeholder="Cliente, número de pedido o email…" value={buscar} onChange={e=>B(e.target.value)}/></label>}
+   <label>Estado<select value={filtro} onChange={e=>F(e.target.value)}>{['Todos',...estadosVisibles].map(e=><option key={e}>{e}</option>)}</select></label>
+   <button type="button" disabled={cargando||ocupado} onClick={cargar}>Actualizar pedidos</button>
+ </>
  return <>
- {admin&&<div className="envios-resumen">{estadosVisibles.map(e=><button key={e} className={filtro===e?'seleccionado':''} onClick={()=>F(filtro===e?'Todos':e)}>{e}<strong>{pedidos.filter(p=>p.estado===e).length}</strong></button>)}</div>}
- <div className="envios-filtros">{admin&&<input aria-label="Buscar pedido" placeholder="Buscar cliente o número de pedido…" value={buscar} onChange={e=>B(e.target.value)}/>}<select aria-label="Filtrar estado" value={filtro} onChange={e=>F(e.target.value)}>{['Todos',...estadosVisibles].map(e=><option key={e}>{e}</option>)}</select><button disabled={cargando||ocupado} onClick={cargar}>Actualizar pedidos</button></div>
- {error&&<p className="error" role="alert">{error}</p>}{cargando?<p>Cargando pedidos…</p>:!visibles.length?<p>No hay pedidos para mostrar.</p>:!admin?<div className="mis-pedidos-lista">{visibles.map(p=><PedidoCliente key={p.id} p={p} D={D} ocupado={ocupado} onResena={(id,estrellas,comentario)=>S(a=>a.map(x=>x.id===id?{...x,resena_estrellas:estrellas,resena_comentario:comentario}:x))}/>)}</div>:<div className="producto-tabla-contenedor"><table className="producto-tabla"><thead><tr><th>Pedido / fecha</th>{admin&&<th>Cliente</th>}<th>Total</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>{visibles.map(p=><Fila key={p.id} {...{p,admin,abierto,A,K:elegir,D,ocupado}}/>)}</tbody></table></div>}
+ {admin&&<div className="envios-resumen envios-resumen-compacto">{estadosVisibles.map(e=><button type="button" key={e} aria-pressed={filtro===e} className={filtro===e?'seleccionado':''} onClick={()=>F(filtro===e?'Todos':e)}>{e}<strong>{pedidos.filter(p=>p.estado===e).length}</strong></button>)}</div>}
+ {error&&<p className="error admin-listado-aviso" role="alert">{error}</p>}
+ {admin ? <PanelListado etiqueta="Listado de pedidos" reiniciar={JSON.stringify([buscar,filtro])}
+   controles={filtros} resumen={<><strong>{visibles.length} de {pedidos.length} pedidos</strong><span>{filtro==='Todos'?'Todos los estados':filtro}</span></>}>
+   <table className="producto-tabla admin-listado-tabla admin-envios-tabla">
+     <thead><tr><th scope="col">Pedido / fecha</th><th scope="col">Cliente</th><th scope="col">Total</th><th scope="col">Estado</th><th scope="col">Acciones</th></tr></thead>
+     <tbody>{cargando ? <tr><td colSpan={5}>Cargando pedidos…</td></tr> : !visibles.length ? <tr><td colSpan={5}>No hay pedidos para mostrar.</td></tr> : visibles.map(p=><Fila key={p.id} {...{p,A,K:elegir,D,ocupado}}/>)}</tbody>
+   </table>
+ </PanelListado> : <>
+   <div className="envios-filtros cliente-envios-filtros">{filtros}</div>
+   {cargando ? <p>Cargando pedidos…</p> : !visibles.length ? <p>No hay pedidos para mostrar.</p> : <div className="mis-pedidos-lista">{visibles.map(p=><PedidoCliente key={p.id} p={p} D={D} ocupado={ocupado} onDetalle={()=>A(p.id)} onResena={(id,estrellas,comentario)=>S(a=>a.map(x=>x.id===id?{...x,resena_estrellas:estrellas,resena_comentario:comentario}:x))}/>)}</div>}
+ </>}
+ {detalle && <DetallePedido p={detalle} admin={admin} onClose={()=>A(null)}/>}
  {cambio&&<Modal titulo="Confirmar cambio de estado" size="chico" busy={ocupado} onClose={()=>K(null)} alert
     footer={<AccionesModal onClose={()=>K(null)} busy={ocupado} texto="Confirmar" peligro={cambio.estado==='Cancelado'} disabled={cambio.estado==='Cancelado'&&!motivo.trim()} onConfirm={guardar}/>}>
    <p>¿Cambiar de <strong>{cambio.anterior}</strong> a <strong>{cambio.estado}</strong>?</p>
@@ -67,8 +85,44 @@ function ListadoPedidos({clienteId=null}){
  </Modal>}
  </>
 }
-import {Fragment} from 'react'
-function Fila({p,admin,abierto,A,K,D,ocupado}){return <Fragment><tr><td><strong>{numeroPedido(p)}</strong><br/>{fechaPedido(p)}</td>{admin&&<td>{p.nombre}</td>}<td>{moneda(p.total)}</td><td><span className={'envios-estado estado-'+estados.indexOf(p.estado)}>{p.estado}</span></td><td><button onClick={()=>A(abierto===p.id?null:p.id)}>{abierto===p.id?'Ocultar':'Ver pedido'}</button>{admin&&siguientes(p.estado).length>0&&<select aria-label="Cambiar estado" disabled={ocupado} value="" onChange={e=>K({id:p.id,anterior:p.estado,estado:e.target.value})}><option value="" disabled>Cambiar estado</option>{siguientes(p.estado).map(e=><option key={e}>{e}</option>)}</select>}{p.estado==='Cancelado'&&<button className="pedido-eliminar" disabled={ocupado} onClick={()=>D(p)}>Eliminar pedido</button>}</td></tr>{abierto===p.id&&<tr><td colSpan={admin?5:4}><article className="pedido-card"><h3>Datos de entrega</h3>{['envio','retiro'].includes(p.metodo_entrega)&&<p>{p.metodo_entrega==='retiro'?'Retiro en local':'Envío a domicilio'} · Envío: {moneda(p.costo_envio??0)}</p>}<p>{p.nombre}<br/>{p.email}<br/>{p.telefono}<br/>{p.direccion}</p>{p.municipio_envio&&<p><strong>Zona de entrega:</strong> {p.municipio_envio}{Number(p.costo_envio)===0?' · Envío sin costo':''}</p>}{admin&&p.destino_lat!=null&&p.destino_lng!=null&&<p><a target="_blank" rel="noopener noreferrer" href={`https://www.google.com/maps/search/?api=1&query=${p.destino_lat},${p.destino_lng}`}>Ver ubicación de entrega</a></p>}{!admin&&p.estado!=='Cancelado'&&<div className="envios-progreso">{estados.slice(0,5).map((e,i)=><span key={e} className={i<=estados.indexOf(p.estado)?'completo':''}>{e}</span>)}</div>}{p.estado==='Cancelado'&&<Motivo p={p}/>} {p.resena_estrellas&&<div className="pedido-resena"><strong>Reseña del cliente</strong><Estrellas valor={p.resena_estrellas}/><p>{p.resena_comentario}</p></div>}<table className="producto-tabla"><thead><tr><th>Producto</th><th>Corte</th><th>Peso</th><th>Cantidad</th><th>Subtotal</th></tr></thead><tbody>{p.pedido_detalles.map(d=><tr key={d.id}><td>{d.nombre}</td><td>{d.corte}</td><td>{d.peso} g</td><td>{d.cantidad}</td><td>{moneda(d.precio*d.cantidad)}</td></tr>)}</tbody></table><h3>Total: {moneda(p.total)}</h3></article></td></tr>}</Fragment>}
+function Fila({p,A,K,D,ocupado}) {
+ return <tr>
+   <td><strong>{numeroPedido(p)}</strong><small>{fechaPedido(p)}</small></td>
+   <td><strong>{p.nombre}</strong><small>{p.metodo_entrega==='retiro'?'Retiro en local':p.metodo_entrega==='envio'?'Envío a domicilio':''}</small></td>
+   <td className="admin-precio">{moneda(p.total)}</td>
+   <td><span className={'envios-estado estado-'+estados.indexOf(p.estado)}>{p.estado}</span></td>
+   <td><div className="envios-fila-acciones">
+     <button type="button" className="producto-editar" disabled={ocupado} onClick={()=>A(p.id)}>Ver pedido</button>
+     {siguientes(p.estado).length>0&&<select aria-label={`Cambiar estado de ${numeroPedido(p)}`} disabled={ocupado} value="" onChange={e=>K({id:p.id,anterior:p.estado,estado:e.target.value})}><option value="" disabled>Cambiar estado</option>{siguientes(p.estado).map(e=><option key={e}>{e}</option>)}</select>}
+     {p.estado==='Cancelado'&&<button type="button" className="pedido-eliminar" disabled={ocupado} onClick={()=>D(p)}>Eliminar pedido</button>}
+   </div></td>
+ </tr>
+}
+
+export function DetallePedido({p,admin,onClose}) {
+ const {items,subtotal,envio,total}=resumenCompra(p)
+ const metodo=p.metodo_entrega==='retiro'?'Retiro en local':p.metodo_entrega==='envio'?'Envío a domicilio':'No registrado'
+ return <Modal titulo={`Detalle del pedido ${numeroPedido(p)}`} size="ancho" className="pedido-detalle-modal" onClose={onClose}
+   footer={<div className="pedido-detalle-pie"><div><span>Total de la compra</span><strong>{moneda(total)}</strong></div><button type="button" className="modal-btn-primario" onClick={onClose}>Cerrar</button></div>}>
+   <div className="pedido-detalle-cabecera"><span>{fechaPedido(p)}</span><span className={'envios-estado estado-'+estados.indexOf(p.estado)}>{p.estado}</span></div>
+   <div className="pedido-detalle-grid">
+     <div className="pedido-detalle-bloque"><h3>Datos del cliente</h3><strong>{p.nombre}</strong><span>{p.email || 'Sin email'}</span><span>{p.telefono || 'Sin teléfono'}</span></div>
+     <div className="pedido-detalle-bloque"><h3>Entrega</h3><strong>{metodo}</strong><span>{p.direccion || 'Sin dirección registrada'}</span>{p.municipio_envio&&<span>Zona: {p.municipio_envio}</span>}
+       {admin&&p.destino_lat!=null&&p.destino_lng!=null&&<a target="_blank" rel="noopener noreferrer" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.destino_lat+','+p.destino_lng)}`}>Ver ubicación de entrega</a>}
+     </div>
+   </div>
+   {p.estado==='Cancelado'&&<Motivo p={p}/>}
+   <h3 className="pedido-detalle-subtitulo">Productos de la compra</h3>
+   <div className="pedido-detalle-tabla-scroll"><table className="producto-tabla pedido-detalle-tabla">
+     <thead><tr><th scope="col">Producto</th><th scope="col">Peso</th><th scope="col">Cant.</th><th scope="col">Precio unit.</th><th scope="col">Subtotal</th></tr></thead>
+     <tbody>{items.map(d=><tr key={d.id}><td><strong>{d.nombre}</strong>{d.corte&&d.corte!=='Mix'&&<small>{d.corte}</small>}</td><td>{Number(d.peso)===1000?'1 kg':`${d.peso} g`}</td><td>{d.cantidad}</td><td>{moneda(d.precio)}</td><td>{moneda(Number(d.precio)*Number(d.cantidad))}</td></tr>)}
+       {!items.length&&<tr><td colSpan={5}>No hay detalles registrados para este pedido.</td></tr>}
+     </tbody>
+   </table></div>
+   <div className="pedido-detalle-costos"><div><span>Subtotal de productos</span><strong>{moneda(subtotal)}</strong></div><div><span>{p.metodo_entrega==='retiro'?'Retiro':'Envío'}</span><strong>{envio===0?'Sin costo':moneda(envio)}</strong></div></div>
+   {Number(p.resena_estrellas)>0&&<div className="pedido-resena pedido-detalle-resena"><strong>{admin?'Reseña del cliente':'Tu reseña'}</strong><Estrellas valor={p.resena_estrellas}/><p>{p.resena_comentario}</p></div>}
+ </Modal>
+}
 
 const mensajesEstado=['Recibimos tu pedido. Pronto lo confirmaremos.','Tu pedido fue confirmado.','Estamos preparando los productos de tu pedido.','¡Tu pedido está en camino!','Tu pedido fue entregado. ¡Gracias por elegirnos!']
 function IconoPaso({i,completo}){
@@ -76,16 +130,14 @@ function IconoPaso({i,completo}){
  return <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={completo?paths[1]:paths[i]}/></svg>
 }
 function Motivo({p}){return <div className="pedido-motivo"><strong>Motivo de cancelación</strong><p>{p.motivo_cancelacion||'No se registró un motivo.'}</p></div>}
-function PedidoCliente({p,D,ocupado,onResena}){
- const [detalle,setDetalle]=useState(false)
+function PedidoCliente({p,D,ocupado,onResena,onDetalle}){
  const paso=estados.indexOf(p.estado)
  return <article className="mis-pedido-card">
  <header className="mis-pedido-cabecera"><div><strong>Pedido {numeroPedido(p)}</strong><small>{fechaPedido(p)}</small></div><span className={'envios-estado estado-'+paso}>{p.estado}</span></header>
  {paso>=0&&paso<5?<><ol className="mis-pedido-progreso" aria-label="Progreso del pedido">{estados.slice(0,5).map((e,i)=><li key={e} className={i<=paso?'alcanzado':''} aria-current={i===paso?'step':undefined}><span className="mis-pedido-icono"><IconoPaso i={i} completo={i<paso}/></span><span className="mis-pedido-etapa">{e}</span></li>)}</ol><p className="mis-pedido-mensaje">{mensajesEstado[paso]}</p></>:<p className={paso===5?'mis-pedido-cancelado':'mis-pedido-mensaje'}>{paso===5?'Este pedido fue cancelado.':'Estado del pedido no disponible.'}</p>}
  {paso===5&&<Motivo p={p}/>}
  <div className="mis-pedido-total"><strong>Total de la compra</strong><strong>{moneda(p.total)}</strong></div>
- <button type="button" className="mis-pedido-detalle" aria-expanded={detalle} onClick={()=>setDetalle(v=>!v)}>{detalle?'Ocultar detalle':'Ver detalle de la compra'} <span aria-hidden="true">{detalle?'⌃':'⌄'}</span></button>
- {detalle&&<div className="mis-pedido-contenido"><h3>Datos de entrega</h3>{['envio','retiro'].includes(p.metodo_entrega)&&<p>{p.metodo_entrega==='retiro'?'Retiro en local':'Envío a domicilio'} · Envío: {moneda(p.costo_envio??0)}</p>}<p>{p.nombre}<br/>{p.email}<br/>{p.telefono}<br/>{p.direccion}</p>{p.municipio_envio&&<p><strong>Zona de entrega:</strong> {p.municipio_envio}{Number(p.costo_envio)===0?' · Envío sin costo':''}</p>}<h3>Productos</h3>{(p.pedido_detalles??[]).map(d=><div className="mis-pedido-item" key={d.id}><div><strong>{d.nombre}</strong><small>{d.corte==='Mix'?'':d.corte+' · '}{d.peso} g · {d.cantidad} unidad(es)</small></div><strong>{moneda(d.precio*d.cantidad)}</strong></div>)}</div>}
+ <button type="button" className="mis-pedido-detalle" onClick={onDetalle}>Ver detalle de la compra <span aria-hidden="true">›</span></button>
  {paso===4&&<Resena p={p} onResena={onResena}/> }
  {paso===5&&<button className="pedido-eliminar" disabled={ocupado} onClick={()=>D(p)}>Eliminar pedido</button>}
  </article>

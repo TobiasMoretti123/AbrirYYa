@@ -1220,3 +1220,46 @@
   .admin-listado-scroll { max-height:48dvh; }
   .admin-listado-pie { padding:10px 12px; }
 }
+
+/* Envíos y ofertas comparten los listados administrativos compactos. */
+.envios-listado-pagina .admin-listado-titulo { margin-bottom:10px; }
+.envios-listado-pagina .envios-pestanas { margin:0 0 12px; flex:0 0 auto; padding:4px; }
+.envios-listado-pagina .envios-pestanas > button { min-height:34px; padding:7px 12px; font-size:13px; }
+.envios-panel .envios-resumen.envios-resumen-compacto { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); flex:0 0 auto; gap:7px; margin:0 0 12px; }
+.envios-panel .envios-resumen-compacto > button { display:flex; align-items:center; justify-content:space-between; gap:5px; min-width:0; padding:8px 10px; font-size:12px; line-height:1.2; text-align:left; }
+.envios-resumen-compacto strong { font-size:18px; margin:0; }
+.envios-listado-pagina .admin-listado-controles { padding:11px 15px; }
+#root .envios-listado-pagina .admin-listado-controles :is(input,select) { min-height:38px; padding:8px 11px; font-size:14px; }
+.admin-envios-tabla { min-width:750px; }
+.admin-ofertas-tabla { min-width:735px; }
+.envios-fila-acciones { display:flex; flex-wrap:wrap; align-items:center; gap:6px; min-width:235px; }
+#root .envios-panel .envios-fila-acciones :is(button,select) { width:auto; min-height:32px; padding:6px 9px; font-size:12px; margin:0; }
+.envios-panel .envios-fila-acciones .pedido-eliminar { padding:6px 9px; }
+.cliente-envios-filtros { align-items:flex-end; }
+.cliente-envios-filtros label { display:grid; gap:5px; font-size:13px; font-weight:700; }
+.pedido-detalle-cabecera { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:12px; color:#687058; font-size:13px; }
+.pedido-detalle-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin-bottom:14px; }
+.pedido-detalle-bloque { display:grid; align-content:start; gap:5px; padding:11px 13px; background:#f4f6ed; border:1px solid #dce2ce; border-radius:10px; font-size:13px; overflow-wrap:anywhere; }
+#root .pedido-detalle-bloque h3 { margin:0 0 3px; font-size:14px; }
+.pedido-detalle-bloque a { color:#405b31; font-weight:700; }
+#root .pedido-detalle-modal .pedido-detalle-subtitulo { margin:14px 0 8px; }
+.pedido-detalle-tabla-scroll { overflow-x:auto; border:1px solid #dce2ce; border-radius:10px; }
+.pedido-detalle-tabla { min-width:470px; }
+.pedido-detalle-tabla :is(td,th) { padding:9px 10px; font-size:13px; }
+.pedido-detalle-tabla :is(td,th):not(:first-child) { text-align:right; white-space:nowrap; }
+.pedido-detalle-tabla td small { display:block; margin-top:3px; }
+.pedido-detalle-costos { display:grid; gap:5px; margin-top:10px; padding:10px 12px; background:#f4f6ed; border-radius:9px; font-size:13px; }
+.pedido-detalle-costos > div { display:flex; justify-content:space-between; gap:12px; }
+.pedido-detalle-modal .pedido-detalle-resena { margin:12px 0 0; padding-top:10px; }
+.pedido-detalle-resena p { margin:6px 0 0; white-space:pre-wrap; }
+.pedido-detalle-pie { display:flex; align-items:center; justify-content:space-between; gap:12px; width:100%; }
+.pedido-detalle-pie > div { display:grid; gap:3px; font-size:13px; }
+.pedido-detalle-pie strong { font-size:21px; color:#3e542b; font-variant-numeric:tabular-nums; }
+@media(max-width:950px) {
+  .envios-panel .envios-resumen.envios-resumen-compacto { grid-template-columns:repeat(3,minmax(0,1fr)); }
+}
+@media(max-width:520px) {
+  .pedido-detalle-grid { grid-template-columns:1fr; }
+  .pedido-detalle-pie strong { font-size:18px; }
+  .envios-panel .envios-resumen-compacto > button { padding:7px 6px; font-size:11px; }
+}

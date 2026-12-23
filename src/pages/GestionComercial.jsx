@@ -1,11 +1,13 @@
 import ActualizarPrecios from './ActualizarPrecios'
 import Modal, { AccionesModal } from '../components/Modal'
 import GestionProductos from './GestionProductos'
+import PanelListado from '../components/PanelListado'
+import { filtrarOfertasAdmin } from '../utils/listadosAdmin'
 import { useEffect, useState } from 'react'
 import { cargarCatalogo, moneda, resultado } from '../services/productoService'
 import { supabase } from '../services/supabase'
 
-const etiquetaPeso = p => p === 1000 ? '1 kg' : `${p} g`
+const etiquetaPeso = p => p == null ? 'Sin peso' : Number(p) === 1000 ? '1 kg' : `${p} g`
 
 export default function GestionComercial({ modo }) {
   if (modo === 'precios') return <ActualizarPrecios />
@@ -17,6 +19,7 @@ function GestionOfertas() {
   const [data, D] = useState(null), [error, E] = useState(''), [aviso, A] = useState(''), [busy, B] = useState(false)
   const [pid, P] = useState(''), [pesoOferta, PO] = useState(''), [descuento, S] = useState('10')
   const [oferta, setOferta] = useState(null), [confirmacion, setConfirmacion] = useState(null)
+  const [busqueda, setBusqueda] = useState(''), [estado, setEstado] = useState('todos'), [pesoFiltro, setPesoFiltro] = useState('todos')
 
   async function cargar() { D(await cargarCatalogo()) }
   useEffect(() => { cargar().catch(e => { console.error(e); E('No pudimos cargar el catálogo.') }) }, [])
@@ -77,26 +80,36 @@ function GestionOfertas() {
 
   const preview = oferta?.grupo ? oferta.grupo.precio : seleccion[0]?.r.precio
   const modalAbierto = !!(oferta || confirmacion)
+  const filtradas = filtrarOfertasAdmin(grupos,busqueda,estado,pesoFiltro)
+  const pesosFiltro = [...new Set(grupos.map(o=>o.peso).filter(p=>p!=null))].sort((a,b)=>a-b)
+  const activas = grupos.filter(o=>o.activo).length
 
-  return <main className="contenido gestion-productos comercial">
-    <div className="abm-encabezado">
-      <h1>Gestionar ofertas</h1>
+  return <main className="contenido gestion-productos comercial admin-listado-pagina">
+    <div className="admin-listado-titulo">
+      <div><h1>Gestionar ofertas</h1><p>Descuentos por producto y peso.</p></div>
       <button type="button" disabled={busy} onClick={()=>abrirOferta()}>+ Nueva oferta</button>
     </div>
-    {error && !modalAbierto && <p className="error" role="alert">{error}</p>}
-    {aviso && <p role="status">{aviso}</p>}
+    {error && !modalAbierto && <p className="error admin-listado-aviso" role="alert">{error}</p>}
+    {aviso && <p className="producto-exito admin-listado-aviso" role="status">{aviso}</p>}
 
-      <p>Creá descuentos por producto y peso.</p>
-      <div className="producto-tabla-contenedor"><table className="producto-tabla">
-        <thead><tr><th>Producto</th><th>Peso</th><th>Descuento</th><th>Estado</th><th>Acciones</th></tr></thead>
-        <tbody>{grupos.map(o=><tr key={o.ids[0]}>
-          <td>{o.nombre}</td><td>{etiquetaPeso(o.peso)}</td><td>{o.descuento}%</td><td><span className={o.activo?'producto-activo':'producto-inactivo'}>{o.activo?'Activa':'Inactiva'}</span></td>
+    <PanelListado etiqueta="Listado de ofertas" reiniciar={JSON.stringify([busqueda,estado,pesoFiltro])}
+      controles={<>
+        <label className="admin-listado-busqueda">Buscar oferta<input type="search" placeholder="Nombre del vegetal o mix…" value={busqueda} onChange={e=>setBusqueda(e.target.value)}/></label>
+        <label>Estado<select value={estado} onChange={e=>setEstado(e.target.value)}><option value="todos">Todas</option><option value="activa">Activas</option><option value="inactiva">Inactivas</option></select></label>
+        <label>Peso<select value={pesoFiltro} onChange={e=>setPesoFiltro(e.target.value)}><option value="todos">Todos</option>{pesosFiltro.map(p=><option key={p} value={p}>{etiquetaPeso(p)}</option>)}{pesoFiltro!=='todos'&&!pesosFiltro.some(p=>String(p)===pesoFiltro)&&<option value={pesoFiltro}>{etiquetaPeso(pesoFiltro)}</option>}</select></label>
+      </>}
+      resumen={<><strong>{filtradas.length} de {grupos.length} ofertas</strong><span>{activas} activas · {grupos.length-activas} inactivas</span></>}>
+      <table className="producto-tabla admin-listado-tabla admin-ofertas-tabla">
+        <thead><tr><th scope="col">Producto</th><th scope="col">Peso</th><th scope="col">Descuento</th><th scope="col">Precios base / oferta</th><th scope="col">Estado</th><th scope="col">Acciones</th></tr></thead>
+        <tbody>{filtradas.map(o=><tr key={o.ids[0]}>
+          <td><strong>{o.nombre}</strong></td><td>{etiquetaPeso(o.peso)}</td><td>{o.descuento}%</td><td className="admin-precio">{o.precio!=null?<><small>Base: {moneda(o.precio)}</small><strong>{moneda(Number(o.precio)*(1-Number(o.descuento)/100))}</strong></>:'—'}</td><td><span className={o.activo?'producto-activo':'producto-inactivo'}>{o.activo?'Activa':'Inactiva'}</span></td>
           <td><div className="producto-acciones">
             <button className="producto-editar" disabled={busy} onClick={()=>abrirOferta(o)}>Modificar</button>
             <button className={o.activo?'producto-eliminar':'producto-editar'} disabled={busy} onClick={()=>pedirConfirmacion(o.activo?'Desactivar oferta':'Activar oferta', `¿${o.activo?'Desactivar':'Activar'} la oferta de ${o.nombre} (${etiquetaPeso(o.peso)})?`,o.activo?'Desactivar':'Activar',()=>resultado(supabase.from('ofertas').update({activo:!o.activo}).in('id',o.ids)),o.activo)}>{o.activo?'Desactivar':'Activar'}</button>
           </div></td>
-        </tr>)}{!grupos.length&&<tr><td colSpan={5}>No hay ofertas registradas.</td></tr>}</tbody>
-      </table></div>
+        </tr>)}{!filtradas.length&&<tr><td colSpan={6}>No hay ofertas para mostrar.</td></tr>}</tbody>
+      </table>
+    </PanelListado>
       {oferta && <Modal titulo={oferta.grupo?'Modificar oferta':'Nueva oferta'} onClose={cerrar} busy={busy} onSubmit={guardarOferta} error={error}
         footer={<AccionesModal onClose={cerrar} busy={busy} texto="Guardar oferta" disabled={!oferta.grupo&&!seleccion.length}/>}>
         <fieldset disabled={busy} className="modal-columna">
