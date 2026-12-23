@@ -5,7 +5,7 @@ const inicial=value=>({calle:value?.busqueda?.calle??'',numero:value?.busqueda?.
 
 export default function BuscadorDomicilio({value,onChange,disabled=false}){
  const [q,setQ]=useState(()=>inicial(value)),[opciones,setOpciones]=useState([]),[cargando,B]=useState(false),[mensaje,M]=useState(''),[consultado,C]=useState(false)
- const [editando,E]=useState(!value?.direccion||!value?.busqueda)
+ const [editando,E]=useState(!value?.direccion)
  const peticion=useRef(null)
  useEffect(()=>()=>{const anterior=peticion.current;peticion.current=null;anterior?.abort()},[])
  function actualizar(campo,valor){

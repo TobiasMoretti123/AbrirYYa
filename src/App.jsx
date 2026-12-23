@@ -133,12 +133,9 @@ function App() {
     if (betaPrivada) throw new Error('Registro por invitación durante la beta.')
     setError('')
     const resultado = await registrarCliente(datos)
-    setMostrarRegistro(false)
-    if (!resultado.session) {
-      setMostrarRegistro(true)
-      return { confirmationRequired: true }
-    }
+    if (!resultado.session) return { confirmationRequired: true }
     await cargarPerfil(resultado.user)
+    setMostrarRegistro(false)
     return resultado
   }
 

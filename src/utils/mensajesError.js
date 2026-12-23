@@ -42,7 +42,7 @@ export function mensajeError(error, contexto = 'general') {
   const mensajesLocales = [
     /^ingresá /i, /^completá /i, /^la contraseña /i, /^las contraseñas /i,
     /^el cliente /i, /^nombre y apellido /i, /^no podés /i,
-    /^debe existir /i, /^el correo /i, /^tu sesión /i, /^ya existe /i, /^no encontramos /i,
+    /^revisá los datos del domicilio/i, /^debe existir /i, /^el correo /i, /^tu sesión /i, /^ya existe /i, /^no encontramos /i,
   ]
   if (mensajesLocales.some(exp => exp.test(original))) return original
 

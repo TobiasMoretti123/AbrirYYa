@@ -7,9 +7,11 @@ import { operarUsuarios } from '../services/adminUsuarios'
 import PasswordField from '../components/PasswordField'
 import PasswordRequirements from '../components/PasswordRequirements'
 import TelefonoField from '../components/TelefonoField'
-import { emailValido, passwordValida, separarTelefono, telefonoValido, telefonoInternacional } from '../utils/validaciones'
+import BuscadorDomicilio from '../components/BuscadorDomicilio'
+import { domicilioValido } from '../../supabase/functions/_shared/perfiles.mjs'
+import { emailValido, passwordValida, separarTelefono, telefonoValido, telefonoInternacional, formatearTelefono } from '../utils/validaciones'
 
-const VACIO = { nombre: '', apellido: '', email: '', password: '', confirmarPassword: '', direccion: '', codigoArea: '', numeroTelefono: '', es_administrador: false }
+const VACIO = { nombre: '', apellido: '', email: '', password: '', confirmarPassword: '', domicilio: null, domicilioActivo: true, referencias: '', codigoArea: '', numeroTelefono: '', es_administrador: false }
 
 function GestionUsuarios({ usuario }) {
   const [usuarios, setUsuarios] = useState([])
@@ -42,7 +44,7 @@ function GestionUsuarios({ usuario }) {
   function abrirEdicion(u) {
     setEliminando(null)
     setEditando(u.id)
-    setFormulario({ nombre: u.nombre, apellido: u.apellido, email: u.email, password: '', confirmarPassword: '', direccion: u.direccion ?? '', ...separarTelefono(u.telefono ?? ''), es_administrador: u.es_administrador })
+    setFormulario({ nombre: u.nombre, apellido: u.apellido, email: u.email, password: '', confirmarPassword: '', domicilio: u.direccion ? {direccion:u.direccion,busqueda:u.domicilio_busqueda??null} : null, domicilioActivo: !!u.direccion, referencias:u.referencias??'', ...separarTelefono(u.telefono ?? ''), es_administrador: u.es_administrador })
     setError(''); setMensaje('')
   }
   function cambiar(campo, valor) { setFormulario(actual => ({ ...actual, [campo]: valor })); setError('') }
@@ -56,11 +58,17 @@ function GestionUsuarios({ usuario }) {
     if (formulario.nombre.trim().length < 2 || formulario.apellido.trim().length < 2) return setError('Nombre y apellido deben tener al menos 2 caracteres.')
     if (!emailValido(formulario.email)) return setError('Ingresá un email válido.')
     if ((!editando || formulario.password) && !passwordValida(formulario.password)) return setError('La contraseña debe tener 8 caracteres, mayúscula, minúscula, número y símbolo.')
-    if ((!editando || formulario.password) && formulario.password !== formulario.confirmarPassword) return setError('Las contraseñas no coinciden.')
+    if (formulario.password !== formulario.confirmarPassword) return setError('Las contraseñas no coinciden.')
     if (!formulario.es_administrador && (!telefonoValido(formulario.codigoArea, formulario.numeroTelefono))) return setError('El cliente necesita celular argentino válido (área sin 0, número sin 15).')
+    const domicilio = !formulario.es_administrador && formulario.domicilioActivo ? formulario.domicilio : null
+    const referencias = domicilio ? formulario.referencias.trim() : ''
+    if(!formulario.es_administrador && formulario.domicilioActivo && !domicilio?.direccion) return setError('Seleccioná un domicilio o elegí dejarlo sin domicilio.')
+    if(!domicilioValido(domicilio?.direccion??'',domicilio?.busqueda??null,referencias)) return setError('Revisá los datos del domicilio.')
     setGuardando(true)
     try {
-      const datos = { ...formulario, nombre: formulario.nombre.trim(), apellido: formulario.apellido.trim(), email: formulario.email.trim().toLowerCase(), direccion: formulario.es_administrador ? '' : formulario.direccion.trim(), telefono: formulario.es_administrador ? '' : telefonoInternacional(formulario.codigoArea, formulario.numeroTelefono) }
+      const datos = { ...formulario, nombre: formulario.nombre.trim(), apellido: formulario.apellido.trim(), email: formulario.email.trim().toLowerCase(), direccion: domicilio?.direccion??'', domicilio_busqueda: domicilio?.busqueda??null, referencias, telefono: formulario.es_administrador ? '' : telefonoInternacional(formulario.codigoArea, formulario.numeroTelefono) }
+      delete datos.domicilio
+      delete datos.domicilioActivo
       delete datos.confirmarPassword
       delete datos.codigoArea
       delete datos.numeroTelefono
@@ -107,7 +115,7 @@ function GestionUsuarios({ usuario }) {
           {cargando ? <tr><td colSpan={4}>Cargando usuarios…</td></tr> : filtrados.length === 0 ? <tr><td colSpan={4}>No se encontraron usuarios.</td></tr> : filtrados.map(u => <tr key={u.id}>
             <td><strong>{u.nombre} {u.apellido}</strong>{u.id === usuario.id && <small className="admin-propio"> (vos)</small>}<small className="admin-dato">{u.email}</small></td>
             <td><span className={`abm-rol ${u.es_administrador ? 'abm-admin' : ''}`}>{u.es_administrador ? 'Administrador' : 'Cliente'}</span></td>
-            <td>{u.telefono || '—'}{u.direccion && <small className="admin-dato">{u.direccion}</small>}</td>
+            <td>{u.telefono ? formatearTelefono(u.telefono) : '—'}{u.direccion && <small className="admin-dato">{u.direccion}</small>}</td>
             <td><div className="abm-acciones"><button onClick={() => abrirEdicion(u)} disabled={guardando}>Modificar</button><button className="abm-peligro" onClick={() => pedirEliminar(u)} disabled={guardando || u.id === usuario.id} title={u.id === usuario.id ? 'No podés eliminar tu propia cuenta' : 'Eliminar usuario'}>Eliminar</button></div></td>
           </tr>)}
         </tbody>
@@ -120,9 +128,18 @@ function GestionUsuarios({ usuario }) {
         <label>Apellido<input required maxLength="100" value={formulario.apellido} onChange={e => cambiar('apellido', e.target.value)} /></label>
         <label>Email<input required type="email" value={formulario.email} onChange={e => cambiar('email', e.target.value)} /></label>
         <label>Rol<select value={formulario.es_administrador ? 'admin' : 'cliente'} onChange={e => cambiar('es_administrador', e.target.value === 'admin')} disabled={editando === usuario.id}><option value="cliente">Cliente</option><option value="admin">Administrador</option></select></label>
-        {!formulario.es_administrador && <><label>Dirección (opcional)<input value={formulario.direccion} onChange={e => cambiar('direccion', e.target.value)} /></label><div><label>Celular argentino</label><TelefonoField codigoArea={formulario.codigoArea} numeroTelefono={formulario.numeroTelefono} onArea={v => cambiar('codigoArea', v)} onNumero={v => cambiar('numeroTelefono', v)} /><small>Ejemplo: +54 9 | 11 | 12345678</small></div></>}
+        {!formulario.es_administrador && <div className="abm-telefono"><span className="form-etiqueta">Celular argentino</span><TelefonoField codigoArea={formulario.codigoArea} numeroTelefono={formulario.numeroTelefono} onArea={v => cambiar('codigoArea', v)} onNumero={v => cambiar('numeroTelefono', v)} disabled={guardando}/><small>Área sin 0 · número sin 15</small></div>}
+
         <div className="abm-password"><label htmlFor="abm-password">{editando ? 'Nueva contraseña (opcional)' : 'Contraseña'}</label><PasswordField id="abm-password" value={formulario.password} onChange={v => cambiar('password', v)} required={!editando} />{(!editando || formulario.password) && <PasswordRequirements password={formulario.password} />}</div>
         <div className="abm-password"><label htmlFor="abm-confirmar">Confirmar contraseña</label><PasswordField id="abm-confirmar" value={formulario.confirmarPassword} onChange={v => cambiar('confirmarPassword', v)} required={!editando || !!formulario.password} />{formulario.confirmarPassword && <p className={formulario.password === formulario.confirmarPassword ? 'requisito-valido' : 'requisito-error'}>{formulario.password === formulario.confirmarPassword ? '✓ Las contraseñas coinciden' : '✗ Las contraseñas no coinciden'}</p>}</div>
+        {!formulario.es_administrador && <div className="abm-domicilio">
+          <div className="abm-domicilio-titulo"><strong>Domicilio del cliente <small>(opcional)</small></strong>
+            <button type="button" className="modal-btn-secundario" onClick={()=>{setFormulario(a=>({...a,domicilioActivo:!a.domicilioActivo,domicilio:null,referencias:''}));setError('')}}>{formulario.domicilioActivo?'Dejar sin domicilio':'Agregar domicilio'}</button>
+          </div>
+          {formulario.domicilioActivo&&<><BuscadorDomicilio value={formulario.domicilio} onChange={v=>cambiar('domicilio',v)} disabled={guardando}/>
+            <label>Piso, departamento o referencias (opcional)<input maxLength={300} value={formulario.referencias} onChange={e=>cambiar('referencias',e.target.value)}/></label></>}
+        </div>}
+
       </fieldset>
     </Modal>}
     {eliminando && <Modal titulo="Eliminar usuario" size="chico" onClose={cerrar} busy={guardando} error={error} alert

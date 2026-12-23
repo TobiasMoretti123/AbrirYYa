@@ -1,5 +1,6 @@
 import { mensajeError } from '../utils/mensajesError'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { domicilioValido } from '../../supabase/functions/_shared/perfiles.mjs'
 import BuscadorDomicilio from './BuscadorDomicilio'
 import PasswordField from './PasswordField'
 import PasswordRequirements from './PasswordRequirements'
@@ -10,36 +11,39 @@ function Registro({ onRegister, onCancel }) {
   const [error, setError] = useState('')
   const [mensaje, setMensaje] = useState('')
   const [cargando, setCargando] = useState(false)
+  const enviando = useRef(false)
   function cambiar(campo, valor) { setForm(actual => ({ ...actual, [campo]: valor })); setError('') }
   async function handleSubmit(e) {
-    e.preventDefault(); setError(''); setMensaje('')
+    e.preventDefault(); if(enviando.current||mensaje)return; setError(''); setMensaje('')
     if (form.nombre.trim().length < 2 || form.apellido.trim().length < 2) return setError('Nombre y apellido deben tener al menos 2 caracteres.')
     if (!emailValido(form.email)) return setError('Ingresá un email válido.')
     if (!passwordValida(form.password)) return setError('La contraseña debe tener 8 caracteres, mayúscula, minúscula, número y símbolo.')
     if (form.password !== form.confirmarPassword) return setError('Las contraseñas no coinciden.')
     if (!telefonoValido(form.codigoArea, form.numeroTelefono)) return setError('Ingresá un celular argentino válido: área sin 0 y número sin 15, 10 dígitos en total.')
-    if (!form.domicilio?.direccion) return setError('Buscá y seleccioná tu domicilio antes de registrarte.')
-    setCargando(true)
+    if (!domicilioValido(form.domicilio?.direccion??'',form.domicilio?.busqueda??null,form.referencias.trim(),true)) return setError('Buscá y seleccioná tu domicilio antes de registrarte.')
+    enviando.current=true; setCargando(true)
     try {
       const resultado = await onRegister({ nombre: form.nombre.trim(), apellido: form.apellido.trim(), email: form.email.trim().toLowerCase(), password: form.password, direccion: form.domicilio.direccion, domicilioBusqueda: form.domicilio.busqueda, referencias: form.referencias.trim(), telefono: telefonoInternacional(form.codigoArea, form.numeroTelefono) })
-      if (resultado?.confirmationRequired) setMensaje('Si el correo puede registrarse, recibirás un mensaje de confirmación. Revisá también spam.')
+      if (resultado?.confirmationRequired) {setForm(a=>({...a,password:'',confirmarPassword:''}));setMensaje('Si el correo puede registrarse, recibirás un mensaje de confirmación. Revisá también spam.');}
     } catch (err) { setError(mensajeError(err, 'registro')) }
-    finally { setCargando(false) }
+    finally { enviando.current=false; setCargando(false) }
   }
+  if(mensaje)return <div className="login-container"><div className="login-box registro-confirmacion"><h1>Revisá tu correo</h1><p role="status">{mensaje}</p><button type="button" onClick={onCancel}>Volver al inicio de sesión</button></div></div>
   return <div className="login-container"><form className="login-box registro-box" onSubmit={handleSubmit}>
     <h1>Crear cuenta de cliente</h1><p>Completá tus datos para registrarte.</p>
-    <label htmlFor="registro-nombre">Nombre</label><input id="registro-nombre" value={form.nombre} onChange={e => cambiar('nombre', e.target.value)} minLength={2} maxLength={80} autoComplete="given-name" required />
-    <label htmlFor="registro-apellido">Apellido</label><input id="registro-apellido" value={form.apellido} onChange={e => cambiar('apellido', e.target.value)} minLength={2} maxLength={80} autoComplete="family-name" required />
-    <label htmlFor="registro-email">Email</label><input id="registro-email" type="email" value={form.email} onChange={e => cambiar('email', e.target.value)} maxLength={254} autoComplete="email" required />
-    <label htmlFor="registro-password">Contraseña</label><PasswordField id="registro-password" value={form.password} onChange={v => cambiar('password', v)} required />
-    <PasswordRequirements password={form.password} />
-    <label htmlFor="registro-confirmar">Confirmar contraseña</label><PasswordField id="registro-confirmar" value={form.confirmarPassword} onChange={v => cambiar('confirmarPassword', v)} required />
-    {form.confirmarPassword && <p className={form.password === form.confirmarPassword ? 'requisito-valido' : 'requisito-error'}>{form.password === form.confirmarPassword ? '✓ Las contraseñas coinciden' : '✗ Las contraseñas no coinciden'}</p>}
-    <label>Celular argentino</label><TelefonoField codigoArea={form.codigoArea} numeroTelefono={form.numeroTelefono} onArea={v => cambiar('codigoArea', v)} onNumero={v => cambiar('numeroTelefono', v)} /><small>Ejemplo: +54 9 | 11 | 12345678</small>
-    <div className="registro-domicilio"><h2>Domicilio habitual</h2><BuscadorDomicilio value={form.domicilio} onChange={v=>cambiar('domicilio',v)} disabled={cargando}/>
-    <label>Piso, departamento o referencias (opcional)<input value={form.referencias} maxLength={300} onChange={e=>cambiar('referencias',e.target.value)} disabled={cargando}/></label></div>
-    {error && <p className="error" role="alert">{error}</p>}{mensaje && <p role="status">{mensaje}</p>}
-    <button type="submit" disabled={cargando}>{cargando ? 'Registrando...' : 'Registrarme'}</button><button type="button" onClick={onCancel} disabled={cargando}>Volver</button>
+    <fieldset disabled={cargando} className="registro-grid">
+      <label htmlFor="registro-nombre">Nombre<input id="registro-nombre" value={form.nombre} onChange={e => cambiar('nombre', e.target.value)} minLength={2} maxLength={100} autoComplete="given-name" required /></label>
+      <label htmlFor="registro-apellido">Apellido<input id="registro-apellido" value={form.apellido} onChange={e => cambiar('apellido', e.target.value)} minLength={2} maxLength={100} autoComplete="family-name" required /></label>
+      <label htmlFor="registro-email">Email<input id="registro-email" type="email" value={form.email} onChange={e => cambiar('email', e.target.value)} maxLength={254} autoComplete="email" required /></label>
+      <div><span className="form-etiqueta">Celular argentino</span><TelefonoField codigoArea={form.codigoArea} numeroTelefono={form.numeroTelefono} onArea={v => cambiar('codigoArea', v)} onNumero={v => cambiar('numeroTelefono', v)} disabled={cargando}/><small>Área sin 0 · número sin 15</small></div>
+      <div className="registro-password"><label htmlFor="registro-password">Contraseña</label><PasswordField id="registro-password" value={form.password} onChange={v => cambiar('password', v)} required /><PasswordRequirements password={form.password} /></div>
+      <div className="registro-password"><label htmlFor="registro-confirmar">Confirmar contraseña</label><PasswordField id="registro-confirmar" value={form.confirmarPassword} onChange={v => cambiar('confirmarPassword', v)} required />
+      {form.confirmarPassword && <p className={form.password === form.confirmarPassword ? 'requisito-valido' : 'requisito-error'}>{form.password === form.confirmarPassword ? '✓ Las contraseñas coinciden' : '✗ Las contraseñas no coinciden'}</p>}</div>
+      <div className="registro-domicilio"><h2>Domicilio habitual</h2><BuscadorDomicilio value={form.domicilio} onChange={v=>cambiar('domicilio',v)} disabled={cargando}/>
+      <label>Piso, departamento o referencias (opcional)<input value={form.referencias} maxLength={300} onChange={e=>cambiar('referencias',e.target.value)}/></label></div>
+    </fieldset>
+    {error && <p className="error" role="alert">{error}</p>}
+    <div className="registro-acciones"><button type="button" onClick={onCancel} disabled={cargando}>Volver</button><button type="submit" disabled={cargando}>{cargando ? 'Registrando...' : 'Registrarme'}</button></div>
   </form></div>
 }
 export default Registro

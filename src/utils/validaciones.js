@@ -20,3 +20,14 @@ export function telefonoValido(area, numero) {
   return /^[1-9]\d{1,3}$/.test(area) && /^\d{6,8}$/.test(numero) && area.length + numero.length === 10 && (area.length === 2 ? area === '11' : area.length === 3 ? /^[23]/.test(area) : /^[23]/.test(area))
 }
 export const telefonoInternacional = (area, numero) => `+549${area}${numero}`
+
+export function formatearNumero(numero='') {
+  const digitos=soloDigitos(String(numero))
+  return digitos.length>4 ? `${digitos.slice(0,-4)}-${digitos.slice(-4)}` : digitos
+}
+export function formatearTelefono(telefono='') {
+  if(!/^\+549(?:11\d{8}|[23]\d{9})$/.test(telefono))return telefono
+  const {codigoArea,numeroTelefono}=separarTelefono(telefono)
+  // En provincias se agrupan los dígitos visualmente, sin certificar el área.
+  return codigoArea==='11' ? `+54 9 11 ${formatearNumero(numeroTelefono)}` : `+54 9 ${telefono.slice(4,7)} ${telefono.slice(7,10)}-${telefono.slice(10)}`
+}
