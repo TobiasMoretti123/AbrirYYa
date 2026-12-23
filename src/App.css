@@ -1089,3 +1089,80 @@
   .modal-dos-columnas { grid-template-columns: 1fr; }
   #root .app-modal-actions > button { flex: 1; }
 }
+
+/* Actualización masiva: un solo catálogo, controles y acciones fuera del scroll. */
+.contenido.precios-pagina { width: 100%; padding: 22px 28px 20px; }
+.precios-titulo { margin-bottom: 14px; }
+.precios-titulo h1 { margin: 0 0 5px; font-size: clamp(25px, 3vw, 35px); }
+.precios-titulo p { margin: 0; color: #687058; font-size: 14px; }
+.precios-panel {
+  display: flex; flex-direction: column; min-height: 0;
+  border: 1px solid #dce2ce; border-radius: 16px;
+  background: #fffdf7; box-shadow: 0 6px 20px #405b3109;
+}
+.precios-controles { padding: 14px 18px 12px; display: grid; gap: 10px; flex: 0 0 auto; }
+.precios-ajustes, .precios-filtros { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: end; }
+.precios-filtros { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); }
+.precios-ajustes label, .precios-filtros label { display: grid; gap: 5px; min-width: 0; font-size: 13px; font-weight: 700; }
+.precios-panel :is(input, select):not([type=checkbox]) { width: 100%; min-width: 0; min-height: 38px; padding: 8px 10px; margin: 0; }
+.precios-nota { margin: 0; font-size: 12px; color: #687058; line-height: 1.4; }
+.precios-seleccion { display: flex; flex-wrap: wrap; align-items: center; gap: 9px 16px; }
+.precios-seleccion-botones { display: flex; flex-wrap: wrap; gap: 8px; }
+.precios-panel .precios-seleccion-botones button { font-size: 12px; padding: 7px 10px; }
+.precios-panel input[type=checkbox] { width: 18px; height: 18px; accent-color: #3e542b; margin: 0; cursor: pointer; vertical-align: middle; }
+.precios-panel input[type=checkbox]:disabled { cursor: not-allowed; }
+.precios-check { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; cursor: pointer; }
+.precios-conteo { margin-left: auto; color: #687058; font-size: 12px; }
+.precios-tabla-scroll { flex: 1 1 auto; min-height: 130px; max-height: min(50vh, 440px); overflow: auto; border-top: 1px solid #dce2ce; border-bottom: 1px solid #dce2ce; overscroll-behavior: contain; }
+.precios-tabla-scroll:focus-visible { outline: 2px solid #8b9b57; outline-offset: -2px; }
+.precios-tabla { border-collapse: separate; border-spacing: 0; table-layout: auto; }
+.precios-tabla th { position: sticky; top: 0; z-index: 1; background: #edf0e2; box-shadow: 0 1px 0 #dce2ce; font-size: 13px; }
+.precios-tabla :is(th,td) { padding: 10px 14px; }
+.precios-tabla .precios-check-col { width: 46px; text-align: center; }
+.precios-tabla .precios-numero { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.precios-tabla .precios-categoria-col { width: 16%; }
+.precios-tabla .precios-fila-marcada { background: #f0f4e7; }
+.precios-tabla .precios-fila-marcada:hover { background: #e9efde; }
+.precios-producto-detalle, .precios-tabla td small { display: block; margin-top: 3px; font-size: 11px; font-weight: 400; color: #687058; }
+.precios-sube { color: #35652e; }
+.precios-baja, .precios-invalido, .precios-tabla td small.precios-invalido { color: #a33c30; }
+.precios-igual, .precios-sin-peso { color: #687058; }
+.precios-sin-peso { font-size: 12px; }
+.precios-tabla .precios-vacio { padding: 24px; text-align: center; color: #687058; }
+.precios-pie { flex: 0 0 auto; padding: 12px 18px; background: #fffdf7; border-radius: 0 0 16px 16px; }
+.precios-pie-fila, .precios-pie-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.precios-pie-fila { justify-content: space-between; }
+.precios-resumen { display: grid; gap: 3px; min-width: 0; }
+.precios-resumen small { color: #687058; font-size: 12px; }
+.precios-pie .precios-mensaje { margin: 0 0 8px; font-size: 13px; }
+.precios-pie-acciones button { font-size: 13px; }
+.precios-confirmacion { background: #edf2e2; border-radius: 10px; padding: 10px 12px; display: grid; gap: 8px; }
+.precios-confirmacion div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 5px 12px; }
+.precios-confirmacion dt { font-size: 13px; }
+.precios-confirmacion dd { margin: 0; font-weight: 700; text-align: right; font-size: 13px; }
+@media (min-width: 761px) and (min-height: 660px) {
+  #root:has(> .precios-pagina) { display: flex; flex-direction: column; height: 100dvh; min-height: 660px; }
+  #root:has(> .precios-pagina) > .navbar { flex-shrink: 0; }
+  #root > .precios-pagina { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; margin: 0 auto; }
+  .precios-pagina .precios-panel { flex: 1 1 auto; }
+  .precios-pagina .precios-tabla-scroll { max-height: none; }
+}
+@media (max-width: 760px) {
+  .contenido.precios-pagina { padding: 16px 12px; }
+  .precios-controles, .precios-pie { padding: 12px; }
+  .precios-filtros { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .precios-busqueda { grid-column: 1 / -1; }
+  .precios-tabla :is(th,td) { padding: 9px 7px; font-size: 12px; }
+  .precios-tabla .precios-categoria-col { display: none; }
+  .precios-tabla .precios-check-col { width: 34px; }
+  .precios-tabla .precios-numero { white-space: normal; overflow-wrap: anywhere; }
+  .precios-pie { position: sticky; bottom: 0; z-index: 2; box-shadow: 0 -3px 12px #405b310e; }
+  .precios-pie-acciones { width: 100%; }
+  .precios-pie-acciones button { flex: 1 1 auto; }
+}
+@media (max-width: 430px) {
+  .precios-ajustes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .precios-ajustes label:first-child { grid-column: 1 / -1; }
+  .precios-conteo { margin-left: 0; }
+  .precios-tabla .precios-numero { font-size: 11px; }
+}

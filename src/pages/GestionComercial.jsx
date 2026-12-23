@@ -1,3 +1,4 @@
+import ActualizarPrecios from './ActualizarPrecios'
 import Modal, { AccionesModal } from '../components/Modal'
 import ImagenModal from '../components/ImagenModal'
 import { useEffect, useState } from 'react'
@@ -9,8 +10,12 @@ const vacio = { nombre: '', ingredientes: '', activo: true, precios: ['', '', ''
 const etiquetaPeso = p => p === 1000 ? '1 kg' : `${p} g`
 
 export default function GestionComercial({ modo }) {
+  return modo === 'precios' ? <ActualizarPrecios /> : <GestionCatalogoComercial modo={modo} />
+}
+
+function GestionCatalogoComercial({ modo }) {
   const [data, D] = useState(null), [error, E] = useState(''), [aviso, A] = useState(''), [busy, B] = useState(false)
-  const [form, F] = useState(null), [ids, I] = useState([]), [tipo, T] = useState('porcentaje'), [valor, V] = useState('10'), [red, R] = useState('100')
+  const [form, F] = useState(null)
   const [pid, P] = useState(''), [pesoOferta, PO] = useState(''), [descuento, S] = useState('10')
   const [oferta, setOferta] = useState(null), [confirmacion, setConfirmacion] = useState(null)
 
@@ -72,8 +77,6 @@ export default function GestionComercial({ modo }) {
   const variantes = data.productos.filter(p => p.activo).map(p => ({
     p, v:data.vegetales.find(v => v.id === p.vegetal_id), c:data.cortes.find(c => c.id === p.corte_id), r:data.precios.find(r => r.id === p.precio_id)
   })).filter(x => x.v && x.c && x.r)
-  const filas = data.precios.filter(r => ids.includes(r.vegetal_id))
-  const nuevo = p => Math.round((Number(p)*(1+(tipo==='porcentaje'?Number(valor)/100:0))+(tipo==='importe'?Number(valor):0))/Number(red))*Number(red)
   const elegibles = variantes.filter(x => x.v.activo)
   const opciones = data.vegetales.filter(v => elegibles.some(x => x.v.id === v.id))
   const pesosOferta = [...new Set(elegibles.filter(x=>x.v.id===pid).map(x=>x.r.peso))].sort((a,b)=>a-b)
@@ -103,7 +106,7 @@ export default function GestionComercial({ modo }) {
 
   return <main className="contenido gestion-productos comercial">
     <div className="abm-encabezado">
-      <h1>{modo==='mix'?'Gestionar mixes':modo==='ofertas'?'Gestionar ofertas':'Actualizar precios'}</h1>
+      <h1>{modo==='mix'?'Gestionar mixes':'Gestionar ofertas'}</h1>
       {modo==='mix' && <button type="button" disabled={busy} onClick={()=>abrirMix()}>+ Nuevo mix</button>}
       {modo==='ofertas' && <button type="button" disabled={busy} onClick={()=>abrirOferta()}>+ Nueva oferta</button>}
     </div>
@@ -138,7 +141,7 @@ export default function GestionComercial({ modo }) {
           </div>
         </fieldset>
       </Modal>}
-    </> : modo==='ofertas' ? <>
+    </> : <>
       <p>Creá descuentos por producto y peso.</p>
       <div className="producto-tabla-contenedor"><table className="producto-tabla">
         <thead><tr><th>Producto</th><th>Peso</th><th>Descuento</th><th>Estado</th><th>Acciones</th></tr></thead>
@@ -162,19 +165,6 @@ export default function GestionComercial({ modo }) {
           {preview!=null && <div className="oferta-preview"><span>Precio original: {moneda(preview)}</span><strong>Precio en oferta: {moneda(Number(preview)*(1-Number(descuento)/100))}</strong><small>Se aplicará a {oferta.grupo?.ids.length ?? seleccion.length} presentación(es).</small></div>}
         </fieldset>
       </Modal>}
-    </> : <>
-      <div className="comercial-form">
-        <h2>Seleccioná productos</h2>
-        <div className="producto-acciones">{['todos','vegetal','mix'].map(t=><button key={t} disabled={busy} onClick={()=>I(data.vegetales.filter(v=>t==='todos'||v.categoria===t).map(v=>v.id))}>{t==='todos'?'Todos':t==='mix'?'Mixes':'Vegetales'}</button>)}<button disabled={busy} onClick={()=>I([])}>Limpiar</button></div>
-        <div className="producto-cortes-grid">{data.vegetales.map(v=><label key={v.id}><input type="checkbox" disabled={busy} checked={ids.includes(v.id)} onChange={e=>I(a=>e.target.checked?[...a,v.id]:a.filter(id=>id!==v.id))}/>{v.nombre}</label>)}</div>
-        <div className="modal-tres-columnas">
-          <label>Tipo<select disabled={busy} value={tipo} onChange={e=>T(e.target.value)}><option value="porcentaje">Porcentaje (%)</option><option value="importe">Importe ($)</option></select></label>
-          <label>Variación (negativa para disminuir)<input disabled={busy} type="number" value={valor} onChange={e=>V(e.target.value)}/></label>
-          <label>Redondeo<select disabled={busy} value={red} onChange={e=>R(e.target.value)}>{[1,10,50,100,500].map(n=><option key={n}>{n}</option>)}</select></label>
-        </div>
-      </div>
-      <div className="producto-tabla-contenedor"><table className="producto-tabla"><thead><tr><th>Producto</th><th>Peso</th><th>Actual</th><th>Nuevo</th></tr></thead><tbody>{filas.map(r=><tr key={r.id}><td>{data.vegetales.find(v=>v.id===r.vegetal_id)?.nombre}</td><td>{r.peso} g</td><td>{moneda(r.precio)}</td><td>{moneda(nuevo(r.precio))}</td></tr>)}</tbody></table></div>
-      <button disabled={busy||!filas.length||!Number(valor)||!Number.isFinite(Number(valor))||filas.some(r=>nuevo(r.precio)<=0)} onClick={()=>pedirConfirmacion('Actualizar precios', `¿Aplicar la actualización a ${filas.length} precios? Revisá la vista previa antes de confirmar.`, 'Aplicar actualización', ()=>resultado(supabase.rpc('actualizar_precios',{p_ids:ids,p_porcentaje:tipo==='porcentaje'?Number(valor):0,p_importe:tipo==='importe'?Number(valor):0,p_redondeo:Number(red),p_esperados:Object.fromEntries(filas.map(r=>[r.id,Number(r.precio)]))})))}>Aplicar actualización</button>
     </>}
 
     {confirmacion && <Modal titulo={confirmacion.titulo} onClose={cerrar} size="chico" busy={busy} error={error} alert
