@@ -46,15 +46,15 @@ export function calcularPrecioNuevo(precio, tipo, valor, redondeo) {
 
 export function crearPlanActualizacion(precios, ids, tipo, valor, redondeo) {
   const seleccion = new Set(ids)
-  const filas = precios.filter(p => seleccion.has(p.vegetal_id)).map(p => ({
+  const filas = precios.filter(p => seleccion.has(p.vegetal_id) && p.activo!==false).map(p => ({
     ...p, nuevo: calcularPrecioNuevo(p.precio, tipo, valor, redondeo)
   }))
   const productos = [...new Set(filas.map(p => p.vegetal_id))]
-  const invalidas = filas.filter(p => p.nuevo === null || p.nuevo <= 0)
+  const invalidas = filas.filter(p => p.nuevo === null || p.nuevo <= 0 || p.nuevo > 99999999.99)
   let error = ''
   if (filas.length) {
     if (String(valor).trim() === '' || !Number.isFinite(Number(valor)) || Number(valor) === 0) error = 'Ingresá una variación distinta de cero.'
-    else if (invalidas.length) error = 'La variación o el redondeo dejan precios inválidos. Revisá todos los pesos seleccionados.'
+    else if (invalidas.length) error = 'La variación o el redondeo dejan precios inválidos. Revisá todas las presentaciones seleccionadas.'
   }
   const valido = filas.length > 0 && !error
   return {

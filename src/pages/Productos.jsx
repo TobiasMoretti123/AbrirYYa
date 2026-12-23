@@ -1,10 +1,11 @@
+import { clavePresentacion, etiquetaPresentacion, unidadPresentacion } from '../utils/presentaciones'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Modal from '../components/Modal'
 import { cargarCatalogo, imagenUrl, moneda, precioVigente } from '../services/productoService'
 import { mensajeError } from '../utils/mensajesError'
 import {
   agruparTienda, filtrarTienda, ordenarVariantes, varianteInicial, varianteAlCambiarCorte,
-  etiquetaPesoTienda, cantidadValida, importeCantidad, subtotalCarrito, MAX_CANTIDAD
+  cantidadValida, importeCantidad, subtotalCarrito, MAX_CANTIDAD
 } from '../utils/tienda'
 
 function FotoProducto({ ruta, nombre, referencia }) {
@@ -31,14 +32,14 @@ export function ProductoCard({ vegetal, variantes, onAgregar, carrito = [], pref
     return enCarrito ?? varianteInicial(variantes,preferirOferta)
   })
   const [corteId,setCorteId] = useState(inicial?.c.id ?? '')
-  const [peso,setPeso] = useState(String(inicial?.r.peso ?? ''))
+  const [peso,setPeso] = useState(clavePresentacion(inicial?.r))
   const [edicion,setEdicion] = useState(null)
   const mix = vegetal.categoria === 'mix'
   const ordenadas = ordenarVariantes(variantes)
   const cortes = [...new Map(ordenadas.map(v=>[v.c.id,v.c])).values()]
   const corte = cortes.find(c=>c.id===corteId) ?? cortes[0]
   const presentaciones = ordenadas.filter(v=>v.c.id===corte?.id)
-  const seleccionado = presentaciones.find(v=>String(v.r.peso)===peso) ?? presentaciones[0]
+  const seleccionado = presentaciones.find(v=>clavePresentacion(v.r)===peso) ?? presentaciones[0]
   const existente = carrito.find(p=>p.id===seleccionado?.p.id)
   const idsVariantes = new Set(variantes.map(v=>v.p.id))
   const unidadesGuardadas = carrito.filter(p=>idsVariantes.has(p.id)).reduce((s,p)=>s+p.cantidad,0)
@@ -53,8 +54,8 @@ export function ProductoCard({ vegetal, variantes, onAgregar, carrito = [], pref
   const guardado = !!existente && valida && Number(cantidad)===existente.cantidad && Number(existente.precio)===seleccionado?.r.precio && Number(existente.precioOriginal ?? existente.precio)===seleccionado?.r.base
   const actualizarCantidad = valor => setEdicion({id:seleccionado?.p.id,valor})
   const cambiarCorte = id => {
-    const variante = varianteAlCambiarCorte(variantes,id,seleccionado?.r.peso)
-    setCorteId(id); setPeso(String(variante?.r.peso ?? '')); setEdicion(null)
+    const variante = varianteAlCambiarCorte(variantes,id,clavePresentacion(seleccionado?.r))
+    setCorteId(id); setPeso(clavePresentacion(variante?.r)); setEdicion(null)
   }
   const guardar = () => {
     if (seleccionado && valida && !guardado && !ocupado && onAgregar(seleccionado,Number(cantidad)) !== false) setEdicion(null)
@@ -70,7 +71,7 @@ export function ProductoCard({ vegetal, variantes, onAgregar, carrito = [], pref
       <div className="tienda-presentacion">
         {mix ? <details className="tienda-ingredientes"><summary>Ingredientes</summary><p>{vegetal.ingredientes || 'Mezcla de vegetales'}</p></details> :
           <label>Corte<select value={corte?.id ?? ''} disabled={ocupado || cortes.length<=1} onChange={e=>cambiarCorte(e.target.value)}>{cortes.map(c=><option key={c.id} value={c.id}>{c.corte}</option>)}</select></label>}
-        <label>Peso<select value={String(seleccionado?.r.peso ?? '')} disabled={ocupado || presentaciones.length<=1} onChange={e=>{setPeso(e.target.value);setEdicion(null)}}>{presentaciones.map(v=><option key={v.p.id} value={v.r.peso}>{etiquetaPesoTienda(v.r.peso)}{v.r.base>v.r.precio?' · Oferta':''}</option>)}</select></label>
+        <label>{unidadPresentacion(seleccionado?.r)==='personas'?'Personas':'Peso'}<select value={clavePresentacion(seleccionado?.r)} disabled={ocupado || presentaciones.length<=1} onChange={e=>{setPeso(e.target.value);setEdicion(null)}}>{presentaciones.map(v=><option key={v.p.id} value={clavePresentacion(v.r)}>{etiquetaPresentacion(clavePresentacion(v.r))}{v.r.base>v.r.precio?' · Oferta':''}</option>)}</select></label>
       </div>
       {onAgregar && <div className="tienda-cantidad-fila">
         <span>Cantidad</span>
@@ -109,8 +110,10 @@ export default function Productos({ onAgregar, carrito = [], onCarrito, ocupado 
   useEffect(()=>{if(lista.current)lista.current.scrollTop=0},[busqueda,categoria])
   const grupos = useMemo(()=>agruparTienda(data,precioVigente),[data])
   const visibles = filtrarTienda(grupos,busqueda,categoria)
+  const cantidad = carrito.reduce((s,p)=>s+p.cantidad,0)
   return <main className="contenido gestion-catalogo tienda-pagina">
     <div className="tienda-titulo"><div><h1>{onAgregar ? 'Comprar' : 'Productos'}</h1><p>Vegetales y mezclas listas para cocinar.</p></div>
+      {onCarrito&&<button type="button" className="tienda-ver-carrito" onClick={onCarrito} disabled={ocupado}>Ver carrito · {cantidad} {cantidad===1?'unidad':'unidades'} {cantidad>0&&<strong>{moneda(subtotalCarrito(carrito))}</strong>}</button>}
     </div>
     <div className="tienda-barra">
       <label className="tienda-busqueda"><span className="tienda-sr">Buscar productos</span><input type="search" placeholder="Buscá un vegetal o mezcla…" value={busqueda} onChange={e=>setBusqueda(e.target.value)}/></label>

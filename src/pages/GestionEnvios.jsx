@@ -1,3 +1,4 @@
+import { clavePresentacion, etiquetaPresentacion } from '../utils/presentaciones'
 import {useEffect,useState} from 'react'
 import ConfigEnvios from './ConfigEnvios'
 import Modal, { AccionesModal } from '../components/Modal'
@@ -114,8 +115,8 @@ export function DetallePedido({p,admin,onClose}) {
    {p.estado==='Cancelado'&&<Motivo p={p}/>}
    <h3 className="pedido-detalle-subtitulo">Productos de la compra</h3>
    <div className="pedido-detalle-tabla-scroll"><table className="producto-tabla pedido-detalle-tabla">
-     <thead><tr><th scope="col">Producto</th><th scope="col">Peso</th><th scope="col">Cant.</th><th scope="col">Precio unit.</th><th scope="col">Subtotal</th></tr></thead>
-     <tbody>{items.map(d=><tr key={d.id}><td><strong>{d.nombre}</strong>{d.corte&&d.corte!=='Mix'&&<small>{d.corte}</small>}</td><td>{Number(d.peso)===1000?'1 kg':`${d.peso} g`}</td><td>{d.cantidad}</td><td>{moneda(d.precio)}</td><td>{moneda(Number(d.precio)*Number(d.cantidad))}</td></tr>)}
+     <thead><tr><th scope="col">Producto</th><th scope="col">Presentación</th><th scope="col">Cant.</th><th scope="col">Precio unit.</th><th scope="col">Subtotal</th></tr></thead>
+     <tbody>{items.map(d=><tr key={d.id}><td><strong>{d.nombre}</strong>{d.corte&&d.corte!=='Mix'&&<small>{d.corte}</small>}</td><td>{etiquetaPresentacion(clavePresentacion(d))}</td><td>{d.cantidad}</td><td>{moneda(d.precio)}</td><td>{moneda(Number(d.precio)*Number(d.cantidad))}</td></tr>)}
        {!items.length&&<tr><td colSpan={5}>No hay detalles registrados para este pedido.</td></tr>}
      </tbody>
    </table></div>

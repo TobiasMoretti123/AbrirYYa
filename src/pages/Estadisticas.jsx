@@ -4,7 +4,7 @@ import { cargarEstadisticas } from '../services/estadisticaService'
 const unidades = new Intl.NumberFormat('es-AR')
 const pesos = new Intl.NumberFormat('es-AR', {style:'currency',currency:'ARS'})
 const graficos = [
-  { clave:'productos', titulo:'Productos más vendidos', descripcion:'Top 5 por unidades vendidas, sumando cortes y pesos.', formato:v=>unidades.format(v)+' u.', color:'#829653' },
+  { clave:'productos', titulo:'Productos más vendidos', descripcion:'Top 5 por unidades vendidas, sumando cortes y presentaciones.', formato:v=>unidades.format(v)+' u.', color:'#829653' },
   { clave:'clientes', titulo:'Clientes que más compraron', descripcion:'Top 5 por importe acumulado de compras entregadas.', formato:v=>pesos.format(v), color:'#3e542b' },
 ]
 export default function Estadisticas() {

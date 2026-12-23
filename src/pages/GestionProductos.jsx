@@ -1,13 +1,13 @@
 import Modal, { AccionesModal } from '../components/Modal'
 import ImagenModal from '../components/ImagenModal'
 import PanelListado from '../components/PanelListado'
-import { categoriaProducto, filtrarCatalogoAdmin, pesosCategoria, preciosValidos, datosProducto } from '../utils/listadosAdmin'
+import { categoriaProducto, filtrarCatalogoAdmin } from '../utils/listadosAdmin'
 
+import { filasIniciales, presentacionesActivas, presentacionesValidas, unidadPresentacion, valorPresentacion, limitePresentacion, MAX_PRESENTACIONES } from '../utils/presentaciones'
 import { useEffect, useState } from 'react'
 import {
   cargarCatalogo,
-  guardarProductoCompleto,
-  guardarMixCompleto,
+  guardarCatalogoCompleto,
   desactivarProducto,
   subirImagen,
   moneda
@@ -40,12 +40,8 @@ function formularioVacio(categoria = 'vegetal') {
     ingredientes: '',
     activo: true,
     cortes: categoria === 'mix' ? ['Mix'] : [],
-    precios: {
-      100: '',
-      250: '',
-      500: '',
-      1000: ''
-    },
+    unidad: 'gramos',
+    presentaciones: filasIniciales(categoria,'gramos'),
     imagenes: {},
     archivos: {}
   }
@@ -109,7 +105,7 @@ export default function GestionProductos() {
       c => c.vegetal_id === vegetal.id
     )
 
-    const precios = data.precios.filter(
+    const precios = presentacionesActivas(data.precios).filter(
       p => p.vegetal_id === vegetal.id
     )
 
@@ -126,12 +122,8 @@ export default function GestionProductos() {
       ingredientes: vegetal.ingredientes ?? '',
       cortes: tipo === 'mix' ? ['Mix'] : cortes.map(c => c.corte),
 
-      precios: Object.fromEntries(
-        pesosCategoria(tipo).map(peso => [
-          peso,
-          precios.find(p => p.peso === peso)?.precio ?? ''
-        ])
-      ),
+      unidad: unidadPresentacion(precios[0]),
+      presentaciones: precios.length ? precios.sort((a,b)=>valorPresentacion(a)-valorPresentacion(b)).map(p=>({valor:valorPresentacion(p),precio:p.precio})) : filasIniciales(tipo,'gramos'),
 
       imagenes: tipo === 'mix'
         ? { Mix: (todosLosCortes.find(c => c.corte === 'Mix') ?? todosLosCortes[0])?.imagen ?? null }
@@ -150,15 +142,13 @@ export default function GestionProductos() {
     setError('')
   }
 
-  function cambiarPrecio(peso, valor) {
-    setForm(actual => ({
-      ...actual,
-      precios: {
-        ...actual.precios,
-        [peso]: valor
-      }
-    }))
+  function cambiarUnidad(unidad) {
+    setForm(a=>({...a,unidad, borradores:{...a.borradores,[a.unidad]:a.presentaciones}, presentaciones:a.borradores?.[unidad] ?? filasIniciales(a.categoria,unidad)}))
+    setError('')
+  }
 
+  function cambiarPresentacion(indice,campo,valor) {
+    setForm(a=>({...a,presentaciones:a.presentaciones.map((p,i)=>i===indice?{...p,[campo]:valor}:p)}))
     setError('')
   }
 
@@ -214,8 +204,8 @@ export default function GestionProductos() {
       )
     }
 
-    if (!preciosValidos(form)) {
-      return setError('Completá todos los precios con valores mayores a cero.')
+    if (!presentacionesValidas(form.unidad,form.presentaciones)) {
+      return setError('Ingresá presentaciones distintas, con cantidades enteras positivas y precios válidos (hasta dos decimales).')
     }
 
     const duplicado = data.vegetales.some(v =>
@@ -250,8 +240,11 @@ export default function GestionProductos() {
         })
       }
 
-      const guardar = form.categoria === 'mix' ? guardarMixCompleto : guardarProductoCompleto
-      await guardar(datosProducto(form, cortes))
+      await guardarCatalogoCompleto({
+        id:form.id,nombre:form.nombre.trim(),activo:form.activo,categoria:form.categoria,
+        ingredientes:form.ingredientes.trim(),cortes,unidad:form.unidad,
+        presentaciones:form.presentaciones.map(p=>({valor:Number(p.valor),precio:Number(p.precio)}))
+      })
 
       setForm(null)
       await cargar()
@@ -326,11 +319,11 @@ export default function GestionProductos() {
               : vegetales.map(v => {
                 const mix = categoriaProducto(v) === 'mix'
                 const cortes = cortesDisponibles(v.id)
-                const precios = data.precios.filter(p=>p.vegetal_id===v.id)
+                const precios = presentacionesActivas(data.precios).filter(p=>p.vegetal_id===v.id)
                 return <tr key={v.id}>
                   <td><strong>{v.nombre}</strong></td>
                   <td><span className={`admin-tipo ${mix ? 'admin-tipo-mix' : ''}`}>{mix ? 'Mezcla' : 'Vegetal'}</span></td>
-                  <td>{mix ? <span className="admin-ingredientes" title={v.ingredientes}>{v.ingredientes || 'Sin ingredientes'}</span> : `${cortes.length} cortes`}<small>{precios.length} pesos</small></td>
+                  <td>{mix ? <span className="admin-ingredientes" title={v.ingredientes}>{v.ingredientes || 'Sin ingredientes'}</span> : `${cortes.length} cortes`}<small>{precios.length} presentaciones · {unidadPresentacion(precios[0])==='personas'?'Por personas':'Por peso'}</small></td>
                   <td className="admin-precio">{precios.length ? moneda(Math.min(...precios.map(p=>Number(p.precio)))) : 'Sin precio'}</td>
                   <td><span className={v.activo?'producto-activo':'producto-inactivo'}>{v.activo?'Activo':'Inactivo'}</span></td>
                   <td><div className="producto-acciones">
@@ -358,12 +351,17 @@ export default function GestionProductos() {
               </div>
             </div>}
             <div className="modal-bloque">
-              <h3>Precios por peso</h3>
-              <div className={`modal-pesos-grid ${esMix ? 'modal-pesos-tres' : ''}`}>
-                {pesosCategoria(form.categoria).map(peso => <label key={peso}>{peso === 1000 ? '1 kg' : `${peso} g`}
-                  <input type="number" min="0.01" step="0.01" placeholder="$" value={form.precios[peso]} onChange={e => cambiarPrecio(peso, e.target.value)}/>
-                </label>)}
+              <label>Tipo de presentación<select value={form.unidad} onChange={e=>cambiarUnidad(e.target.value)}><option value="gramos">Por peso</option><option value="personas">Por personas</option></select></label>
+              <h3>Presentaciones y precios</h3>
+              <div className="modal-presentaciones" role="region" aria-label="Presentaciones y precios" tabIndex={0}>
+                {form.presentaciones.map((p,i)=><div className="modal-presentacion-fila" key={i}>
+                  <label>{form.unidad==='personas'?'Personas':'Gramos'}<input type="number" min="1" max={limitePresentacion(form.unidad)} step="1" value={p.valor} onChange={e=>cambiarPresentacion(i,'valor',e.target.value)}/></label>
+                  <label>Precio ($)<input type="number" min="0.01" max="99999999.99" step="0.01" value={p.precio} onChange={e=>cambiarPresentacion(i,'precio',e.target.value)} placeholder="$"/></label>
+                  <button type="button" className="producto-eliminar" aria-label={`Quitar presentación ${i+1}`} disabled={form.presentaciones.length<=1} onClick={()=>cambiar('presentaciones',form.presentaciones.filter((_,j)=>j!==i))}>×</button>
+                </div>)}
               </div>
+              <button type="button" className="producto-editar modal-agregar-presentacion" disabled={form.presentaciones.length>=MAX_PRESENTACIONES} onClick={()=>cambiar('presentaciones',[...form.presentaciones,{valor:'',precio:''}])}>+ Agregar presentación</button>
+              {form.id && <small>Al cambiar el tipo o quitar una presentación, las anteriores dejan de venderse. Los pedidos históricos se conservan.</small>}
               {!esMix && <small>Los mismos precios se aplican a todos los cortes.</small>}
             </div>
             <label className="modal-check"><input type="checkbox" checked={form.activo} onChange={e => cambiar('activo', e.target.checked)}/> Disponible para la venta</label>

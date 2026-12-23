@@ -1,8 +1,9 @@
+import { clavePresentacion, etiquetaPresentacion, clavesPresentaciones, presentacionesActivas } from '../utils/presentaciones'
 import { useEffect, useRef, useState } from 'react'
 import Modal, { AccionesModal } from '../components/Modal'
 import { cargarCatalogo, moneda, resultado } from '../services/productoService'
 import { supabase } from '../services/supabase'
-import { REDONDEOS, etiquetaPeso, filtrarProductos, cambiarSeleccion, crearPlanActualizacion } from '../utils/precios'
+import { REDONDEOS, filtrarProductos, cambiarSeleccion, crearPlanActualizacion } from '../utils/precios'
 
 export default function ActualizarPrecios() {
   const [data, setData] = useState(null)
@@ -10,7 +11,7 @@ export default function ActualizarPrecios() {
   const [busqueda, setBusqueda] = useState('')
   const [categoria, setCategoria] = useState('todos')
   const [soloSeleccionados, setSoloSeleccionados] = useState(false)
-  const [peso, setPeso] = useState('500')
+  const [peso, setPeso] = useState('gramos:500')
   const [tipo, setTipo] = useState('porcentaje')
   const [valor, setValor] = useState('10')
   const [redondeo, setRedondeo] = useState('100')
@@ -34,7 +35,7 @@ export default function ActualizarPrecios() {
   async function recargar() {
     const catalogo = await cargarCatalogo()
     setData(catalogo)
-    const disponibles = new Set(catalogo.precios.map(r => r.vegetal_id))
+    const disponibles = new Set(presentacionesActivas(catalogo.precios).map(r => r.vegetal_id))
     setIds(a => a.filter(id => disponibles.has(id)))
     setRequiereRecarga(false)
   }
@@ -49,13 +50,13 @@ export default function ActualizarPrecios() {
   }
 
   const productos = data?.vegetales ?? []
-  const precios = data?.precios ?? []
-  const pesos = [...new Set(precios.map(r => String(r.peso)))].sort((a,b) => Number(a)-Number(b))
+  const precios = presentacionesActivas(data?.precios ?? [])
+  const pesos = clavesPresentaciones(precios)
   const pesoVisible = pesos.includes(peso) ? peso : (pesos[0] ?? '')
   const preciosPorProducto = new Map()
   for (const r of precios) {
     if (!preciosPorProducto.has(r.vegetal_id)) preciosPorProducto.set(r.vegetal_id, new Map())
-    preciosPorProducto.get(r.vegetal_id).set(String(r.peso), r)
+    preciosPorProducto.get(r.vegetal_id).set(clavePresentacion(r), r)
   }
   const seleccion = new Set(ids)
   const visibles = filtrarProductos(productos, busqueda, categoria, soloSeleccionados, ids)
@@ -81,7 +82,7 @@ export default function ActualizarPrecios() {
     setErrorModal('')
     setConfirmacion({
       parametros: plan.parametros, cantidad: plan.productos.length, precios: plan.filas.length,
-      pesos: [...new Set(plan.filas.map(r => Number(r.peso)))].sort((a,b) => a-b),
+      pesos: clavesPresentaciones(plan.filas),
       ocultos, tipo, valor: Number(valor), redondeo: Number(redondeo)
     })
   }
@@ -142,11 +143,11 @@ export default function ActualizarPrecios() {
           <label>Variación ({tipo === 'porcentaje' ? '%' : '$'})<input type="number" step="any" value={valor} disabled={bloquear} onChange={e=>setValor(e.target.value)} /></label>
           <label>Redondeo al múltiplo de<select value={redondeo} disabled={bloquear} onChange={e=>setRedondeo(e.target.value)}>{REDONDEOS.map(n=><option key={n} value={n}>{moneda(n)}</option>)}</select></label>
         </div>
-        <p className="precios-nota">Usá un valor negativo para disminuir precios. Se actualizan todos los pesos de cada producto seleccionado.</p>
+        <p className="precios-nota">Usá un valor negativo para disminuir precios. Se actualizan todas las presentaciones de cada producto seleccionado.</p>
         <div className="precios-filtros">
           <label className="precios-busqueda">Buscar producto<input type="search" placeholder="Ej.: zapallo, morrón…" value={busqueda} onChange={e=>setBusqueda(e.target.value)} disabled={busy}/></label>
           <label>Categoría<select value={categoria} disabled={busy} onChange={e=>setCategoria(e.target.value)}><option value="todos">Todas</option><option value="vegetal">Vegetales</option><option value="mix">Mezclas</option></select></label>
-          <label>Peso a visualizar<select value={pesoVisible} disabled={busy || !pesos.length} onChange={e=>setPeso(e.target.value)}>{!pesos.length && <option value="">Sin pesos</option>}{pesos.map(p=><option key={p} value={p}>{etiquetaPeso(p)}</option>)}</select></label>
+          <label>Presentación a visualizar<select value={pesoVisible} disabled={busy || !pesos.length} onChange={e=>setPeso(e.target.value)}>{!pesos.length && <option value="">Sin presentaciones</option>}{pesos.map(p=><option key={p} value={p}>{etiquetaPresentacion(p)}</option>)}</select></label>
         </div>
         <div className="precios-seleccion">
           <div className="precios-seleccion-botones">
@@ -172,10 +173,10 @@ export default function ActualizarPrecios() {
             const invalido = marcado && invalidos.has(p.id)
             return <tr key={p.id} className={marcado?'precios-fila-marcada':''}>
               <td className="precios-check-col"><input type="checkbox" checked={marcado} disabled={bloquear || !presentaciones} aria-label={`Seleccionar ${p.nombre}`} onChange={e=>{ const marcar = e.target.checked; setIds(a=>cambiarSeleccion(a,[p.id],marcar)) }}/></td>
-              <td><strong>{p.nombre}</strong><small className="precios-producto-detalle">{presentaciones?.size ?? 0} pesos{p.activo ? '' : ' · Inactivo'}</small>{invalido && <small className="precios-invalido">Revisar precios</small>}</td>
+              <td><strong>{p.nombre}</strong><small className="precios-producto-detalle">{presentaciones?.size ?? 0} presentaciones{p.activo ? '' : ' · Inactivo'}</small>{invalido && <small className="precios-invalido">Revisar precios</small>}</td>
               <td className="precios-categoria-col">{p.categoria==='mix'?'Mezcla':'Vegetal'}</td>
-              <td className="precios-numero">{fila ? moneda(fila.precio) : <span className="precios-sin-peso">Sin este peso</span>}</td>
-              <td className="precios-numero">{fila && marcado ? nuevo !== null && nuevo > 0 ? <strong className={nuevo > Number(fila.precio)?'precios-sube':nuevo < Number(fila.precio)?'precios-baja':'precios-igual'}>{moneda(nuevo)}</strong> : <span className="precios-invalido">Inválido</span> : <span className="precios-sin-peso">—</span>}</td>
+              <td className="precios-numero">{fila ? moneda(fila.precio) : <span className="precios-sin-peso">Sin esta presentación</span>}</td>
+              <td className="precios-numero">{fila && marcado ? nuevo !== null && nuevo > 0 && nuevo <= 99999999.99 ? <strong className={nuevo > Number(fila.precio)?'precios-sube':nuevo < Number(fila.precio)?'precios-baja':'precios-igual'}>{moneda(nuevo)}</strong> : <span className="precios-invalido">Inválido</span> : <span className="precios-sin-peso">—</span>}</td>
             </tr>
           })}{!visibles.length && <tr><td colSpan={5} className="precios-vacio">No encontramos productos con estos filtros.</td></tr>}</tbody>
         </table>
@@ -187,7 +188,7 @@ export default function ActualizarPrecios() {
         <div className="precios-pie-fila">
           <div className="precios-resumen" aria-live="polite">
             <strong>{plan.productos.length} producto(s) · {plan.filas.length} precios</strong>
-            <small>{ocultos ? `${ocultos} seleccionado(s) fuera de los filtros. ` : ''}Incluye todos los pesos.</small>
+            <small>{ocultos ? `${ocultos} seleccionado(s) fuera de los filtros. ` : ''}Incluye todas las presentaciones.</small>
           </div>
           <div className="precios-pie-acciones">
             <button className="producto-editar" type="button" disabled={busy} onClick={actualizarVista}>Recargar catálogo</button>
@@ -202,10 +203,10 @@ export default function ActualizarPrecios() {
       <dl className="precios-confirmacion">
         <div><dt>Variación</dt><dd>{confirmacion.valor > 0 ? '+' : ''}{confirmacion.tipo==='porcentaje'?`${confirmacion.valor}%`:moneda(confirmacion.valor)}</dd></div>
         <div><dt>Redondeo</dt><dd>{moneda(confirmacion.redondeo)}</dd></div>
-        <div><dt>Pesos incluidos</dt><dd>{confirmacion.pesos.map(etiquetaPeso).join(', ')}</dd></div>
+        <div><dt>Presentaciones incluidas</dt><dd>{confirmacion.pesos.map(etiquetaPresentacion).join(', ')}</dd></div>
         {confirmacion.ocultos > 0 && <div><dt>Productos fuera de los filtros</dt><dd>{confirmacion.ocultos}</dd></div>}
       </dl>
-      <p>Los precios base se guardarán para todos esos pesos. Las ofertas conservarán sus porcentajes.</p>
+      <p>Los precios base se guardarán para todas esas presentaciones. Las ofertas conservarán sus porcentajes.</p>
     </Modal>}
   </main>
 }

@@ -1,3 +1,4 @@
+import { clavePresentacion, compararPresentaciones } from './presentaciones.js'
 import { normalizarBusqueda, fraccion } from './precios.js'
 
 export const MAX_CANTIDAD = 99
@@ -33,7 +34,7 @@ export function agruparTienda(data, precioVigente) {
   const grupos = new Map()
   for (const p of data.productos) {
     const v = vegetales.get(p.vegetal_id), c = cortes.get(p.corte_id), r = precios.get(p.precio_id)
-    if (!p.activo || !v || !c || !r) continue
+    if (!p.activo || !v || !c || !r || r.activo===false) continue
     const precio = precioVigente(data,p,r)
     if (!Number.isFinite(precio) || precio < 0) continue
     if (!grupos.has(v.id)) grupos.set(v.id,{vegetal:v,variantes:[]})
@@ -53,7 +54,7 @@ export function filtrarTienda(grupos, busqueda, categoria = 'todos') {
 }
 
 export function ordenarVariantes(variantes) {
-  return [...variantes].sort((a,b)=>a.c.corte.localeCompare(b.c.corte,'es') || Number(a.r.peso)-Number(b.r.peso))
+  return [...variantes].sort((a,b)=>a.c.corte.localeCompare(b.c.corte,'es') || compararPresentaciones(clavePresentacion(a.r),clavePresentacion(b.r)))
 }
 
 export function varianteInicial(variantes, preferirOferta = false) {
@@ -65,7 +66,7 @@ export function varianteInicial(variantes, preferirOferta = false) {
 
 export function varianteAlCambiarCorte(variantes, corte, peso) {
   const elegibles = ordenarVariantes(variantes.filter(v=>v.c.id===corte))
-  return elegibles.find(v=>Number(v.r.peso)===Number(peso)) ?? elegibles[0]
+  return elegibles.find(v=>clavePresentacion(v.r)===(String(peso).includes(':')?peso:`gramos:${peso}`)) ?? elegibles[0]
 }
 
 // La cantidad seleccionada es la cantidad final de esa presentación, no
@@ -75,6 +76,6 @@ export function guardarLineaCarrito(items, variante, cantidad) {
   const id = variante.p.id
   const existe = items.some(p=>p.id===id)
   if (!existe && items.length >= MAX_VARIANTES) return items
-  const linea = {id,nombre:variante.v.nombre,corte:variante.c.corte,peso:variante.r.peso,precio:Number(variante.r.precio),precioOriginal:Number(variante.r.base),imagen:variante.c.imagen,cantidad:Number(cantidad)}
+  const linea = {id,nombre:variante.v.nombre,corte:variante.c.corte,peso:variante.r.peso,unidad_presentacion:variante.r.unidad_presentacion,valor_presentacion:variante.r.valor_presentacion,precio:Number(variante.r.precio),precioOriginal:Number(variante.r.base),imagen:variante.c.imagen,cantidad:Number(cantidad)}
   return existe ? items.map(p=>p.id===id?linea:p) : [...items,linea]
 }

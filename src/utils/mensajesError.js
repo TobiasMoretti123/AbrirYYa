@@ -25,7 +25,7 @@ export function mensajeError(error, contexto = 'general') {
 
   if (contexto === 'productos' && codigo === '23505') return 'Ya existe esa combinación en el catálogo.'
   if (contexto === 'productos' && codigo === '23503') return 'Este registro está relacionado con otros productos. Eliminá primero esas relaciones o desactivalo.'
-  if (contexto === 'productos' && codigo === '23514') return 'Revisá el peso y el precio ingresados.'
+  if (contexto === 'productos' && codigo === '23514') return 'Revisá la presentación y el precio ingresados.'
   if (CODIGOS[codigo]) return CODIGOS[codigo]
   if (/(invalid login credentials|invalid credentials|email or password is incorrect)/i.test(texto)) return CODIGOS.invalid_credentials
   if (/(email not confirmed|email_not_confirmed)/i.test(texto)) return CODIGOS.email_not_confirmed

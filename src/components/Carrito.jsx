@@ -1,3 +1,4 @@
+import { clavePresentacion, etiquetaPresentacion } from '../utils/presentaciones'
 import Modal from './Modal'
 import {useEffect,useState} from 'react'
 import DomicilioEditor from './DomicilioEditor'
@@ -59,7 +60,7 @@ export default function Carrito({usuario,onGuardarDomicilio,items,onQuitar,onCer
  <p className="carrito-secundario">{cantidad} unidades en tu carrito{cantidad>0&&<> · Para cambiar cantidades, volvé a Comprar.</>}</p>
  {!items.length?<p>Tu carrito está vacío. ¡Elegí tus vegetales favoritos!</p>:items.map(p=><article className="carrito-item" key={p.id}>
  {p.imagen?<img className="carrito-foto" src={imagenUrl(p.imagen)} alt=""/>:<div className="carrito-foto carrito-placeholder" aria-hidden="true">🌿</div>}
- <div className="carrito-datos"><strong>{p.nombre}</strong><p>{p.corte==='Mix'?'Mezcla':p.corte} · {p.peso===1000?'1 kg':`${p.peso} g`}</p><small>{p.cantidad} {p.cantidad===1?'unidad':'unidades'} × {moneda(p.precio)}</small></div>
+ <div className="carrito-datos"><strong>{p.nombre}</strong><p>{p.corte==='Mix'?'Mezcla':p.corte} · {etiquetaPresentacion(clavePresentacion(p))}</p><small>{p.cantidad} {p.cantidad===1?'unidad':'unidades'} × {moneda(p.precio)}</small></div>
  <div className="carrito-subtotal">{p.precioOriginal>p.precio && <del className="oferta-original">{moneda(importeCantidad(p.precioOriginal,p.cantidad))}</del>}<strong>{moneda(importeCantidad(p.precio,p.cantidad))}</strong><button type="button" className="carrito-quitar" disabled={ocupado} onClick={()=>onQuitar(p.id)} aria-label={`Quitar ${p.nombre}`}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M3 6h18M8 6V3h8v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg></button></div>
  </article>)}
  {!!items.length&&<>{ahorro>0.005 && <div className="carrito-resumen-oferta"><div><span>Subtotal sin descuentos</span><span>{moneda(subtotal)}</span></div><div className="oferta-ahorro"><span>Descuentos aplicados</span><strong>− {moneda(ahorro)}</strong></div></div>}<div className="envio-config envio-carrito">

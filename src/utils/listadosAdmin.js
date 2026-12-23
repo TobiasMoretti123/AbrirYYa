@@ -63,7 +63,7 @@ export function filtrarOfertasAdmin(ofertas, busqueda, estado = 'todos', peso = 
   const texto = normalizarBusqueda(busqueda)
   return ofertas.filter(o =>
     (estado === 'todos' || Boolean(o.activo) === (estado === 'activa')) &&
-    (peso === 'todos' || String(o.peso) === String(peso)) &&
+    (peso === 'todos' || String(o.presentacion ?? o.peso) === String(peso)) &&
     normalizarBusqueda(o.nombre).includes(texto)
   )
 }

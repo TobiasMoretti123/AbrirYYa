@@ -18,18 +18,6 @@ export function imagenUrl(ruta){return ruta?supabase.storage.from('productos').g
 export const moneda=n=>Number(n).toLocaleString('es-AR',{style:'currency',currency:'ARS'})
 
 
-export async function guardarProductoCompleto(producto) {
-  return resultado(
-    supabase.rpc('guardar_producto', {
-      p_id: producto.id || null,
-      p_nombre: producto.nombre.trim(),
-      p_activo: producto.activo,
-      p_cortes: producto.cortes,
-      p_precios: producto.precios
-    })
-  )
-}
-
 export async function desactivarProducto(id) {
   return guardar(
     'vegetales',
@@ -40,13 +28,10 @@ export async function desactivarProducto(id) {
 
 export function precioVigente(data,p,r){const o=data.ofertas.find(o=>o.producto_id===p.id&&o.activo);return o?precioConDescuento(r.precio,o.descuento):Number(r.precio)}
 
-export async function guardarMixCompleto(mix) {
-  return resultado(supabase.rpc('guardar_mix', {
-    p_id: mix.id || null,
-    p_nombre: mix.nombre.trim(),
-    p_activo: mix.activo,
-    p_ingredientes: mix.ingredientes,
-    p_cortes: mix.cortes,
-    p_precios: mix.precios
+export async function guardarCatalogoCompleto(producto) {
+  return resultado(supabase.rpc('guardar_catalogo_presentaciones',{
+    p_id:producto.id || null,p_nombre:producto.nombre,p_activo:producto.activo,
+    p_categoria:producto.categoria,p_ingredientes:producto.ingredientes,p_cortes:producto.cortes,
+    p_unidad:producto.unidad,p_presentaciones:producto.presentaciones
   }))
 }

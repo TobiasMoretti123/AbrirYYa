@@ -1355,3 +1355,11 @@
 .tienda-imagen > :is(.tienda-oferta,.tienda-en-carrito) { pointer-events:none; }
 #root .tienda-foto-modal .tienda-foto-completa { display:block; width:auto; height:auto; max-width:100%; max-height: min(68dvh,640px); object-fit:contain; margin:0 auto; border-radius:8px; }
 #root .tienda-foto-modal .tienda-foto-nota { font-size:13px; color:#687058; text-align:center; margin:8px 0 0; }
+
+/* Presentaciones flexibles: el listado crece sin desplazar las acciones del modal. */
+.modal-presentaciones { display:grid; gap:6px; max-height:190px; overflow:auto; padding:2px 4px 4px 0; }
+.modal-presentacion-fila { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) 36px; align-items:end; gap:8px; }
+.modal-presentacion-fila label { min-width:0; }
+.modal-presentacion-fila input { width:100%; min-width:0; }
+.modal-presentacion-fila button { padding:0; height:38px; font-size:21px; }
+.modal-agregar-presentacion { align-self:flex-start; margin-top:6px; }
