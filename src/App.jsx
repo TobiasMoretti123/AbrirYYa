@@ -19,6 +19,7 @@ import MiPerfil from './pages/MiPerfil'
 import { actualizarPerfil } from './services/usuarioService'
 import Carrito from './components/Carrito'
 import { crearPedido } from './services/pedidoService'
+import { guardarLineaCarrito } from './utils/tienda'
 
 const betaPrivada = import.meta.env.VITE_REGISTRO_PUBLICO !== 'true'
 
@@ -43,13 +44,18 @@ function App() {
     setErrorCompra('')
     setAvisoCompra('')
   }
-  function agregarProducto(v) {
-    if (comprando || usuarioActual.esAdministrador) return false
-    cambiarCarrito(a => a.some(p=>p.id===v.p.id)
-      ? a.map(p=>p.id===v.p.id?{...p,precio:Number(v.r.precio),precioOriginal:Number(v.r.base),cantidad:Math.min(99,p.cantidad+1)}:p)
-      : [...a,{id:v.p.id,nombre:v.v.nombre,corte:v.c.corte,peso:v.r.peso,precio:Number(v.r.precio),precioOriginal:Number(v.r.base),imagen:v.c.imagen,cantidad:1}])
-    setAvisoCompra('Producto agregado al carrito.')
+  function agregarProducto(v,cantidad) {
+    if (comprando || !usuarioActual || usuarioActual.esAdministrador) return false
+    if (guardarLineaCarrito(carrito,v,cantidad) === carrito) {
+      setAvisoCompra('No se pudo agregar el producto. Revisá la cantidad y el límite de productos del carrito.')
+      return false
+    }
+    cambiarCarrito(a => guardarLineaCarrito(a,v,cantidad))
+    setAvisoCompra(`${v.v.nombre}: ${cantidad} unidad(es) en el carrito.`)
     return true
+  }
+  function quitarProducto(id) {
+    if (!comprando) cambiarCarrito(a=>a.filter(p=>p.id!==id))
   }
   async function comprar(cotizacion) {
     if(comprando || !carrito.length) return
@@ -157,7 +163,7 @@ function App() {
   const paginaSegura =
     paginasAdmin.includes(pagina) && !usuarioActual.esAdministrador
       ? 'inicio'
-      : pagina === 'config-envios' ? 'envios' : pagina === 'gestion-mixes' ? 'gestion-productos' : pagina
+      : pagina === 'config-envios' ? 'envios' : pagina === 'gestion-mixes' ? 'gestion-productos' : pagina === 'mixes' ? 'productos' : pagina
 
   const contenido = {
     inicio: <Dashboard usuario={usuarioActual} onNavigate={setPagina} />,
@@ -165,8 +171,7 @@ function App() {
     envios: <GestionEnvios key="admin" />,
     pedidos: usuarioActual.esAdministrador ? null : <GestionEnvios key={usuarioActual.id} clienteId={usuarioActual.id} />,
     'gestion-productos': <GestionProductos />,
-    productos: <Productos key="vegetal" onAgregar={usuarioActual.esAdministrador ? undefined : agregarProducto} />,
-    mixes: <Productos key="mix" modo="mix" onAgregar={usuarioActual.esAdministrador ? undefined : agregarProducto} />,
+    productos: <Productos key={usuarioActual.id} onAgregar={usuarioActual.esAdministrador ? undefined : agregarProducto} carrito={carrito} onCarrito={usuarioActual.esAdministrador ? undefined : ()=>setCarritoAbierto(true)} ocupado={comprando} />,
     'gestion-ofertas': <GestionComercial key="ofertas" modo="ofertas" />,
     precios: <GestionComercial key="precios" modo="precios" />,
     estadisticas: <Estadisticas />,
@@ -177,7 +182,7 @@ function App() {
   return <>
     <Menu usuario={usuarioActual} pagina={paginaSegura} onNavigate={setPagina} onLogout={handleLogout} cantidadCarrito={carrito.reduce((s,p)=>s+p.cantidad,0)} onCarrito={()=>setCarritoAbierto(true)} />
     {avisoCompra && <p className="carrito-aviso" role="status">{avisoCompra}</p>}
-    {!usuarioActual.esAdministrador && carritoAbierto && <Carrito usuario={usuarioActual} onGuardarDomicilio={guardarPerfil} items={carrito} onCantidad={(id,cantidad)=>cambiarCarrito(a=>a.map(p=>p.id===id?{...p,cantidad}:p).filter(p=>p.cantidad>0))} onCerrar={()=>setCarritoAbierto(false)} onComprar={comprar} ocupado={comprando} error={errorCompra} />}
+    {!usuarioActual.esAdministrador && carritoAbierto && <Carrito usuario={usuarioActual} onGuardarDomicilio={guardarPerfil} items={carrito} onQuitar={quitarProducto} onCerrar={()=>setCarritoAbierto(false)} onSeguirComprando={()=>{setCarritoAbierto(false);setPagina('productos')}} onComprar={comprar} ocupado={comprando} error={errorCompra} />}
     {contenido[paginaSegura] ?? contenido.inicio}
     {error && <p className="error">{error}</p>}
   </>

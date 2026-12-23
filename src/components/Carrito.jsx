@@ -4,8 +4,9 @@ import DomicilioEditor from './DomicilioEditor'
 import {supabase} from '../services/supabase'
 import { moneda, imagenUrl } from '../services/productoService'
 import { normalizarMinimoEnvioGratis } from '../utils/envios'
-export default function Carrito({usuario,onGuardarDomicilio,items,onCantidad,onCerrar,onComprar,ocupado,error}) {
- const total=items.reduce((s,p)=>s+Math.round(Number(p.precio)*100)*p.cantidad,0)/100
+import { importeCantidad, subtotalCarrito } from '../utils/tienda'
+export default function Carrito({usuario,onGuardarDomicilio,items,onQuitar,onCerrar,onSeguirComprando,onComprar,ocupado,error}) {
+ const total=subtotalCarrito(items)
  const [metodo,M]=useState('envio'),[dir,D]=useState({direccion:usuario.direccion||'',referencias:usuario.referencias||''}),[q,Q]=useState(null),[busy,B]=useState(false),[err,E]=useState('')
  const [ahora,setAhora]=useState(Date.now)
  const [intento,reintentar]=useState(0)
@@ -46,20 +47,20 @@ export default function Carrito({usuario,onGuardarDomicilio,items,onCantidad,onC
    return ()=>{activo=false;clearTimeout(timer);controller.abort()}
  },[firma,listo,intento,ocupado])
  const cambiarMetodo=v=>{Mapa(false);Q(null);E('');B(false);M(v)}
- const subtotal=items.reduce((s,p)=>s+(p.precioOriginal ?? p.precio)*p.cantidad,0)
+ const subtotal=subtotalCarrito(items.map(p=>({...p,precio:p.precioOriginal ?? p.precio})))
  const ahorro=subtotal-total
  const cantidad=items.reduce((s,p)=>s+p.cantidad,0)
  const acciones = <>
    {!!items.length&&<div className="carrito-total modal-carrito-total"><strong>{valida?'Total de la compra':'Subtotal de productos'}</strong><strong>{moneda(total+(valida?Number(q.precio):0))}</strong></div>}
-   <button type="button" className="modal-btn-secundario" disabled={ocupado} onClick={onCerrar}>Seguir comprando</button>
+   <button type="button" className="modal-btn-secundario" disabled={ocupado} onClick={onSeguirComprando ?? onCerrar}>Seguir comprando</button>
    {!!items.length&&<button type="button" className="modal-btn-primario" disabled={ocupado||busy||!valida} onClick={()=>{if(Date.parse(q.vence)<=Date.now()){setAhora(Date.now());return}onComprar(q.id)}}>{ocupado?'Registrando pedido...':'Confirmar compra'}</button>}
  </>
  return <Modal titulo="Mi carrito" size="carrito" className="carrito-modal" onClose={onCerrar} busy={ocupado} footer={acciones} error={error}>
- <p className="carrito-secundario">{cantidad} unidades en tu carrito</p>
+ <p className="carrito-secundario">{cantidad} unidades en tu carrito{cantidad>0&&<> · Para cambiar cantidades, volvé a Productos.</>}</p>
  {!items.length?<p>Tu carrito está vacío. ¡Elegí tus vegetales favoritos!</p>:items.map(p=><article className="carrito-item" key={p.id}>
  {p.imagen?<img className="carrito-foto" src={imagenUrl(p.imagen)} alt=""/>:<div className="carrito-foto carrito-placeholder" aria-hidden="true">🌿</div>}
- <div className="carrito-datos"><strong>{p.nombre}</strong><p>{p.corte} · {p.peso===1000?'1 kg':`${p.peso} g`}</p><small>{p.precioOriginal>p.precio && <del className="oferta-original">{moneda(p.precioOriginal)} </del>}{moneda(p.precio)} por unidad</small><div className="carrito-controles"><button type="button" disabled={ocupado} onClick={()=>onCantidad(p.id,p.cantidad-1)} aria-label={`Restar ${p.nombre}`}>−</button><span>{p.cantidad}</span><button type="button" disabled={ocupado||p.cantidad>=99} onClick={()=>onCantidad(p.id,p.cantidad+1)} aria-label={`Sumar ${p.nombre}`}>+</button></div></div>
- <div className="carrito-subtotal">{p.precioOriginal>p.precio && <del className="oferta-original">{moneda(p.precioOriginal*p.cantidad)}</del>}<strong>{moneda(p.precio*p.cantidad)}</strong><button type="button" className="carrito-quitar" disabled={ocupado} onClick={()=>onCantidad(p.id,0)} aria-label={`Quitar ${p.nombre}`}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M3 6h18M8 6V3h8v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg></button></div>
+ <div className="carrito-datos"><strong>{p.nombre}</strong><p>{p.corte} · {p.peso===1000?'1 kg':`${p.peso} g`}</p><small>{p.cantidad} {p.cantidad===1?'unidad':'unidades'} × {moneda(p.precio)}</small></div>
+ <div className="carrito-subtotal">{p.precioOriginal>p.precio && <del className="oferta-original">{moneda(importeCantidad(p.precioOriginal,p.cantidad))}</del>}<strong>{moneda(importeCantidad(p.precio,p.cantidad))}</strong><button type="button" className="carrito-quitar" disabled={ocupado} onClick={()=>onQuitar(p.id)} aria-label={`Quitar ${p.nombre}`}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M3 6h18M8 6V3h8v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg></button></div>
  </article>)}
  {!!items.length&&<>{ahorro>0.005 && <div className="carrito-resumen-oferta"><div><span>Subtotal sin descuentos</span><span>{moneda(subtotal)}</span></div><div className="oferta-ahorro"><span>Descuentos aplicados</span><strong>− {moneda(ahorro)}</strong></div></div>}<div className="envio-config envio-carrito">
  <label>Método de entrega<select disabled={ocupado} value={metodo} onChange={e=>cambiarMetodo(e.target.value)}><option value="envio">Envío a domicilio</option><option value="retiro">Retiro en el local</option></select></label>

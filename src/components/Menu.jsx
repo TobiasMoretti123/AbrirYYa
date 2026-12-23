@@ -14,7 +14,6 @@ function Menu({ usuario, pagina, onNavigate, onLogout, cantidadCarrito, onCarrit
   ]
   const enlacesTienda = [
     { id: 'productos', texto: 'Productos' },
-    { id: 'mixes', texto: 'Mixes' },
     ...(!usuario.esAdministrador ? [{id:'pedidos',texto:'Mis pedidos'},{id:'perfil',texto:'Mi perfil'}] : []),
     { id: 'nosotros', texto: 'Sobre nosotros' },
   ]

@@ -21,7 +21,7 @@ export function cambiarSeleccion(ids, visibles, marcar) {
 
 // Usamos la representación decimal enviada a PostgreSQL para evitar errores
 // de punto flotante cuando un precio cae exactamente en el medio del redondeo.
-function fraccion(n) {
+export function fraccion(n) {
   const [mantisa, exponente = '0'] = String(n).toLowerCase().split('e')
   const [entero, decimal = ''] = mantisa.split('.')
   const escala = decimal.length - Number(exponente)

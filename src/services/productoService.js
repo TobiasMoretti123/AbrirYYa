@@ -1,4 +1,5 @@
 import { supabase } from './supabase'
+import { precioConDescuento } from '../utils/tienda'
 export async function resultado(peticion) { const {data,error}=await peticion; if(error) throw error; return data }
 export async function cargarCatalogo(){
  const [vegetales,cortes,precios,productos,ofertas]=await Promise.all(['vegetales','vegetal_cortes','vegetal_precios','productos','ofertas'].map(t=>resultado(supabase.from(t).select('*'))))
@@ -37,7 +38,7 @@ export async function desactivarProducto(id) {
   )
 }
 
-export function precioVigente(data,p,r){const o=data.ofertas.find(o=>o.producto_id===p.id&&o.activo);return o?Math.round(Number(r.precio)*(1-Number(o.descuento)/100)*100)/100:Number(r.precio)}
+export function precioVigente(data,p,r){const o=data.ofertas.find(o=>o.producto_id===p.id&&o.activo);return o?precioConDescuento(r.precio,o.descuento):Number(r.precio)}
 
 export async function guardarMixCompleto(mix) {
   return resultado(supabase.rpc('guardar_mix', {

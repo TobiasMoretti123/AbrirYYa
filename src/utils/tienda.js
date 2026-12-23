@@ -1,0 +1,80 @@
+import { normalizarBusqueda, fraccion } from './precios.js'
+
+export const MAX_CANTIDAD = 99
+export const MAX_VARIANTES = 200
+export const etiquetaPesoTienda = peso => Number(peso) === 1000 ? '1 kg' : `${peso} g`
+export const cantidadValida = cantidad => Number.isInteger(Number(cantidad)) && Number(cantidad) >= 1 && Number(cantidad) <= MAX_CANTIDAD
+
+// Igual que round(base * (1 - descuento/100), 2) en PostgreSQL.
+export function precioConDescuento(precio, descuento) {
+  const base=Number(precio), porcentaje=Number(descuento)
+  if (!Number.isFinite(base) || base<0 || !Number.isFinite(porcentaje) || porcentaje<0 || porcentaje>100) return NaN
+  const [a,b]=fraccion(base), [c,d]=fraccion(porcentaje)
+  const numerador=a*(100n*d-c), denominador=b*d
+  const centavos=(2n*numerador+denominador)/(2n*denominador)
+  return Number(centavos)/100
+}
+
+export function importeCantidad(precio, cantidad) {
+  return Math.round(Number(precio) * 100) * Number(cantidad) / 100
+}
+
+export function subtotalCarrito(items) {
+  return items.reduce((s, item) => s + Math.round(Number(item.precio) * 100) * item.cantidad, 0) / 100
+}
+
+// Una tarjeta por vegetal o mix; sólo presentaciones que se pueden vender.
+export function agruparTienda(data, precioVigente) {
+  if (!data) return []
+  const vegetales = new Map(data.vegetales.filter(v => v.activo).map(v => [v.id, v]))
+  const cortes = new Map(data.cortes.map(c => [c.id, c]))
+  const precios = new Map(data.precios.map(r => [r.id, r]))
+  const ofertas = new Map(data.ofertas.filter(o => o.activo).map(o => [o.producto_id, o]))
+  const grupos = new Map()
+  for (const p of data.productos) {
+    const v = vegetales.get(p.vegetal_id), c = cortes.get(p.corte_id), r = precios.get(p.precio_id)
+    if (!p.activo || !v || !c || !r) continue
+    const precio = precioVigente(data,p,r)
+    if (!Number.isFinite(precio) || precio < 0) continue
+    if (!grupos.has(v.id)) grupos.set(v.id,{vegetal:v,variantes:[]})
+    grupos.get(v.id).variantes.push({p,v,c,r:{...r,base:Number(r.precio),descuento:Number(ofertas.get(p.id)?.descuento || 0),precio}})
+  }
+  return [...grupos.values()].sort((a,b)=>a.vegetal.nombre.localeCompare(b.vegetal.nombre,'es'))
+}
+
+export function filtrarTienda(grupos, busqueda, categoria = 'todos') {
+  const texto = normalizarBusqueda(busqueda)
+  return grupos.filter(({vegetal:v,variantes}) =>
+    (categoria === 'todos' || (categoria === 'ofertas'
+      ? variantes.some(x=>x.r.base>x.r.precio)
+      : (v.categoria === 'mix' ? 'mix' : 'vegetal') === categoria)) &&
+    normalizarBusqueda([v.nombre,v.ingredientes,...variantes.map(x=>x.c.corte)].join(' ')).includes(texto)
+  )
+}
+
+export function ordenarVariantes(variantes) {
+  return [...variantes].sort((a,b)=>a.c.corte.localeCompare(b.c.corte,'es') || Number(a.r.peso)-Number(b.r.peso))
+}
+
+export function varianteInicial(variantes, preferirOferta = false) {
+  const ordenadas = ordenarVariantes(variantes)
+  const elegibles = preferirOferta ? ordenadas.filter(v=>v.r.base>v.r.precio) : ordenadas
+  const lista = elegibles.length ? elegibles : ordenadas
+  return lista.find(v=>v.c.imagen) ?? lista[0]
+}
+
+export function varianteAlCambiarCorte(variantes, corte, peso) {
+  const elegibles = ordenarVariantes(variantes.filter(v=>v.c.id===corte))
+  return elegibles.find(v=>Number(v.r.peso)===Number(peso)) ?? elegibles[0]
+}
+
+// La cantidad seleccionada es la cantidad final de esa presentación, no
+// una suma accidental cada vez que se pulsa el botón.
+export function guardarLineaCarrito(items, variante, cantidad) {
+  if (!variante?.p?.id || !cantidadValida(cantidad) || !Number.isFinite(Number(variante.r?.precio)) || Number(variante.r.precio)<0) return items
+  const id = variante.p.id
+  const existe = items.some(p=>p.id===id)
+  if (!existe && items.length >= MAX_VARIANTES) return items
+  const linea = {id,nombre:variante.v.nombre,corte:variante.c.corte,peso:variante.r.peso,precio:Number(variante.r.precio),precioOriginal:Number(variante.r.base),imagen:variante.c.imagen,cantidad:Number(cantidad)}
+  return existe ? items.map(p=>p.id===id?linea:p) : [...items,linea]
+}

@@ -1,227 +1,123 @@
-
-import { useEffect, useState } from 'react'
-import {
-  cargarCatalogo,
-  imagenUrl,
-  moneda, precioVigente
-} from '../services/productoService'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { cargarCatalogo, imagenUrl, moneda, precioVigente } from '../services/productoService'
 import { mensajeError } from '../utils/mensajesError'
+import {
+  agruparTienda, filtrarTienda, ordenarVariantes, varianteInicial, varianteAlCambiarCorte,
+  etiquetaPesoTienda, cantidadValida, importeCantidad, subtotalCarrito, MAX_CANTIDAD
+} from '../utils/tienda'
 
-function ProductoCard({ vegetal, variantes, onAgregar }) {
-  const [corteId, setCorteId] = useState(vegetal.categoria==='mix'?variantes[0].c.id:'')
-  const [peso, setPeso] = useState('')
-
-  const cortes = [
-    ...new Map(
-      variantes.map(v => [v.c.id, v.c])
-    ).values()
-  ].sort((a, b) => a.corte.localeCompare(b.corte, 'es'))
-
-  const pesos = [
-    ...new Set(
-      variantes
-        .filter(v => v.c.id === corteId)
-        .map(v => v.r.peso)
-    )
-  ].sort((a, b) => a - b)
-
-  const corteSeleccionado = cortes.find(
-    c => c.id === corteId
-  )
-
-  const productoSeleccionado = variantes.find(
-    v => v.c.id === corteId &&
-         v.r.peso === Number(peso)
-  )
-
-  const enOferta = variantes.some(v => v.r.base > v.r.precio)
-  const descuento = productoSeleccionado?.r.descuento || 0
-  const imagen = corteSeleccionado
-    ? corteSeleccionado.imagen
-    : cortes.find(c => c.imagen)?.imagen
-
-  function cambiarCorte(e) {
-    setCorteId(e.target.value)
-    setPeso('')
-  }
-
-  return (
-    <article className={`catalogo-card${vegetal.categoria === 'mix' ? ' catalogo-card-mix' : ''}`}>
-
-      <div className="catalogo-imagen-promo">
-      {enOferta && <span className="oferta-etiqueta">En oferta</span>}
-      {imagen ? (
-        <img
-          src={imagenUrl(imagen)}
-          alt={`${vegetal.nombre} ${
-            corteSeleccionado?.corte || ''
-          }`}
-          loading="lazy"
-        />
-      ) : (
-        <div className="catalogo-sin-imagen">
-          Imagen próximamente
-        </div>
-      )}
-
-      </div>
-      <h2>{vegetal.nombre}</h2>
-
-      {vegetal.categoria==='mix' ? <p className="catalogo-ingredientes">{vegetal.ingredientes}</p> : <label>
-        Tipo de corte
-
-        <select
-          value={corteId}
-          onChange={cambiarCorte}
-        >
-          <option value="">Seleccioná un corte</option>
-
-          {cortes.map(corte => (
-            <option
-              key={corte.id}
-              value={corte.id}
-            >
-              {corte.corte}
-            </option>
-          ))}
-        </select>
-      </label>}
-
-      <label>
-        Peso
-
-        <select
-          value={peso}
-          onChange={e => setPeso(e.target.value)}
-          disabled={!corteId}
-        >
-          <option value="">Seleccioná un peso</option>
-
-          {pesos.map(p => (
-            <option key={p} value={p}>
-              {p === 1000 ? '1 kg' : `${p} g`}{variantes.some(v => v.c.id === corteId && v.r.peso === p && v.r.base > v.r.precio) ? ' · En oferta' : ''}
-            </option>
-          ))}
-        </select>
-      </label>
-
-      <div
-        className="catalogo-precio"
-        aria-live="polite"
-      >
-        {productoSeleccionado ? (
-          <div className="oferta-precios">
-            {descuento > 0 && <div className="oferta-anterior"><del>{moneda(productoSeleccionado.r.base)}</del><span className="oferta-porcentaje">−{descuento}%</span></div>}
-            <strong>{moneda(productoSeleccionado.r.precio)}</strong>
-            {descuento > 0 && <small className="oferta-ahorro">Ahorrás {moneda(productoSeleccionado.r.base - productoSeleccionado.r.precio)}</small>}
-          </div>
-        ) : (
-          <small>
-            {vegetal.categoria === 'mix' ? 'Seleccioná el peso para ver el precio.' : 'Seleccioná el corte y el peso para ver el precio.'}
-          </small>
-        )}
-      </div>
-
-      {onAgregar && <button type="button" disabled={!productoSeleccionado} onClick={()=>{ if(onAgregar(productoSeleccionado)!==false){setCorteId(vegetal.categoria==='mix'?variantes[0].c.id:'');setPeso('')} }}>Agregar al carrito</button>}
-    </article>
-  )
+function FotoProducto({ ruta, nombre, referencia }) {
+  const [fallo,setFallo] = useState(false)
+  return <div className="tienda-foto">
+    {ruta && !fallo
+      ? <img src={imagenUrl(ruta)} alt={nombre} loading="lazy" onError={()=>setFallo(true)}/>
+      : <div className="tienda-foto-vacia">Imagen próximamente</div>}
+    {referencia && ruta && !fallo && <small className="tienda-foto-referencia">Foto de referencia</small>}
+  </div>
 }
 
-export default function Productos({ onAgregar, modo="vegetal" }) {
-  const [data, setData] = useState(null)
-  const [error, setError] = useState('')
-  const [filtro, setFiltro] = useState('')
+export function ProductoCard({ vegetal, variantes, onAgregar, carrito = [], preferirOferta = false, ocupado = false }) {
+  const [inicial] = useState(()=>{
+    const enCarrito = variantes.find(v=>carrito.some(p=>p.id===v.p.id) && (!preferirOferta || v.r.base>v.r.precio))
+    return enCarrito ?? varianteInicial(variantes,preferirOferta)
+  })
+  const [corteId,setCorteId] = useState(inicial?.c.id ?? '')
+  const [peso,setPeso] = useState(String(inicial?.r.peso ?? ''))
+  const [edicion,setEdicion] = useState(null)
+  const mix = vegetal.categoria === 'mix'
+  const ordenadas = ordenarVariantes(variantes)
+  const cortes = [...new Map(ordenadas.map(v=>[v.c.id,v.c])).values()]
+  const corte = cortes.find(c=>c.id===corteId) ?? cortes[0]
+  const presentaciones = ordenadas.filter(v=>v.c.id===corte?.id)
+  const seleccionado = presentaciones.find(v=>String(v.r.peso)===peso) ?? presentaciones[0]
+  const existente = carrito.find(p=>p.id===seleccionado?.p.id)
+  const idsVariantes = new Set(variantes.map(v=>v.p.id))
+  const unidadesGuardadas = carrito.filter(p=>idsVariantes.has(p.id)).reduce((s,p)=>s+p.cantidad,0)
+  const cantidad = edicion?.id===seleccionado?.p.id ? edicion.valor : (existente?.cantidad ?? 1)
+  const valida = cantidadValida(cantidad)
+  const total = seleccionado && valida ? importeCantidad(seleccionado.r.precio,cantidad) : null
+  const antes = seleccionado && valida ? importeCantidad(seleccionado.r.base,cantidad) : null
+  const descuento = seleccionado?.r.base > seleccionado?.r.precio
+  const ofertaDisponible = variantes.some(v=>v.r.base>v.r.precio)
+  const fotoReferencia = !corte?.imagen
+  const foto = corte?.imagen || cortes.find(c=>c.imagen)?.imagen
+  const guardado = !!existente && valida && Number(cantidad)===existente.cantidad && Number(existente.precio)===seleccionado?.r.precio && Number(existente.precioOriginal ?? existente.precio)===seleccionado?.r.base
+  const actualizarCantidad = valor => setEdicion({id:seleccionado?.p.id,valor})
+  const cambiarCorte = id => {
+    const variante = varianteAlCambiarCorte(variantes,id,seleccionado?.r.peso)
+    setCorteId(id); setPeso(String(variante?.r.peso ?? '')); setEdicion(null)
+  }
+  const guardar = () => {
+    if (seleccionado && valida && !guardado && !ocupado && onAgregar(seleccionado,Number(cantidad)) !== false) setEdicion(null)
+  }
+  return <article className="tienda-card">
+    <div className="tienda-imagen">
+      <FotoProducto key={foto ?? 'sin-foto'} ruta={foto} nombre={`${vegetal.nombre}${corte&&!fotoReferencia&&!mix?` · ${corte.corte}`:''}`} referencia={fotoReferencia}/>
+      {ofertaDisponible && <span className="tienda-oferta">{descuento ? `−${seleccionado.r.descuento}%` : 'En oferta'}</span>}
+      {unidadesGuardadas>0 && <span className="tienda-en-carrito">{unidadesGuardadas} en carrito</span>}
+    </div>
+    <div className="tienda-card-contenido">
+      <div className="tienda-card-titulo"><h2>{vegetal.nombre}</h2>{mix&&<span className="tienda-tipo">Mix</span>}</div>
+      <div className="tienda-presentacion">
+        {mix ? <details className="tienda-ingredientes"><summary>Ingredientes</summary><p>{vegetal.ingredientes || 'Mix de vegetales'}</p></details> :
+          <label>Corte<select value={corte?.id ?? ''} disabled={ocupado || cortes.length<=1} onChange={e=>cambiarCorte(e.target.value)}>{cortes.map(c=><option key={c.id} value={c.id}>{c.corte}</option>)}</select></label>}
+        <label>Peso<select value={String(seleccionado?.r.peso ?? '')} disabled={ocupado || presentaciones.length<=1} onChange={e=>{setPeso(e.target.value);setEdicion(null)}}>{presentaciones.map(v=><option key={v.p.id} value={v.r.peso}>{etiquetaPesoTienda(v.r.peso)}{v.r.base>v.r.precio?' · Oferta':''}</option>)}</select></label>
+      </div>
+      {onAgregar && <div className="tienda-cantidad-fila">
+        <span>Cantidad</span>
+        <div className="tienda-cantidad" role="group" aria-label={`Cantidad de ${vegetal.nombre}`}>
+          <button type="button" aria-label={`Restar una unidad de ${vegetal.nombre}`} disabled={ocupado || Number(cantidad)<=1} onClick={()=>actualizarCantidad(Math.max(1,Math.min(MAX_CANTIDAD,Math.trunc(Number(cantidad)||1)-1)))}>−</button>
+          <input type="number" min="1" max={MAX_CANTIDAD} step="1" inputMode="numeric" aria-label={`Cantidad de ${vegetal.nombre}`} disabled={ocupado} value={cantidad} onChange={e=>actualizarCantidad(e.target.value)}/>
+          <button type="button" aria-label={`Sumar una unidad de ${vegetal.nombre}`} disabled={ocupado || Number(cantidad)>=MAX_CANTIDAD} onClick={()=>actualizarCantidad(Math.max(1,Math.min(MAX_CANTIDAD,Math.trunc(Number(cantidad)||0)+1)))}>+</button>
+        </div>
+      </div>}
+      <div className="tienda-precio" aria-live="polite">
+        <div className="tienda-precio-unitario">{seleccionado ? <>{descuento&&<del>{moneda(seleccionado.r.base)}</del>}<span>{moneda(seleccionado.r.precio)} / unidad</span></> : 'Sin precio disponible'}</div>
+        <div className="tienda-total-card"><span>{onAgregar?'Total':'Precio'}</span><strong>{total==null?'—':moneda(total)}</strong></div>
+        {descuento && valida && <small className="tienda-ahorro">Ahorrás {moneda(antes-total)}</small>}
+        {onAgregar && !valida && <small className="tienda-error-cantidad">Ingresá de 1 a 99 unidades.</small>}
+      </div>
+      {onAgregar && <button type="button" className={`tienda-agregar ${guardado?'tienda-agregado':''}`} disabled={!seleccionado || !valida || guardado || ocupado} onClick={guardar}>
+        {guardado?'✓ En el carrito':existente?'Actualizar carrito':'+ Agregar al carrito'}
+      </button>}
+    </div>
+  </article>
+}
 
-  useEffect(() => {
-    cargarCatalogo()
-      .then(setData)
-      .catch(err =>
-        setError(mensajeError(err, 'productos'))
-      )
-  }, [])
-
-  const items = (data?.productos || [])
-    .filter(p => p.activo)
-    .map(p => ({
-      p,
-      v: data.vegetales.find(
-        v => v.id === p.vegetal_id
-      ),
-      c: data.cortes.find(
-        c => c.id === p.corte_id
-      ),
-      r: data.precios.find(
-        r => r.id === p.precio_id
-      )
-    }))
-    .filter(x => x.v?.activo && x.c && x.r)
-    .filter(x => x.v.categoria===modo)
-    .map(x=>({...x,r:{...x.r,base:Number(x.r.precio),descuento:Number(data.ofertas.find(o=>o.activo&&o.producto_id===x.p.id)?.descuento || 0),precio:precioVigente(data,x.p,x.r)}}))
-
-  const vegetales = (data?.vegetales || [])
-    .filter(v =>
-      v.activo &&
-      items.some(item => item.v.id === v.id)
-    )
-
-  const vegetalesFiltrados = vegetales.filter(
-    v => !filtro || v.id === filtro
-  )
-
-  return (
-    <main className="contenido gestion-catalogo">
-
-      <h1>{modo==="mix"?"Mixes":"Productos"}</h1>
-      <p>Vegetales listos para cocinar.</p>
-
-      {error ? (
-        <p className="error" role="alert">
-          {error}
-        </p>
-      ) : !data ? (
-        <p>Cargando catálogo...</p>
-      ) : (
-        <>
-          <label>
-            Vegetal
-
-            <select
-              value={filtro}
-              onChange={e => setFiltro(e.target.value)}
-            >
-              <option value="">Todos</option>
-
-              {vegetales.map(v => (
-                <option key={v.id} value={v.id}>
-                  {v.nombre}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <div className="catalogo-grid">
-
-            {vegetalesFiltrados.map(vegetal => (
-              <ProductoCard
-                key={vegetal.id}
-                vegetal={vegetal}
-                onAgregar={onAgregar}
-                variantes={items.filter(
-                  item => item.v.id === vegetal.id
-                )}
-              />
-            ))}
-
-          </div>
-
-          {!vegetalesFiltrados.length && (
-            <p>
-              No hay productos disponibles para esta selección.
-            </p>
-          )}
-        </>
-      )}
-
-    </main>
-  )
+export default function Productos({ onAgregar, carrito = [], onCarrito, ocupado = false }) {
+  const [data,setData] = useState(null)
+  const [error,setError] = useState('')
+  const [busqueda,setBusqueda] = useState('')
+  const [categoria,setCategoria] = useState('todos')
+  const [intento,setIntento] = useState(0)
+  const lista = useRef(null)
+  useEffect(()=>{
+    let activo=true
+    setError('')
+    cargarCatalogo().then(c=>{if(activo)setData(c)}).catch(err=>{if(activo)setError(mensajeError(err,'productos'))})
+    return ()=>{activo=false}
+  },[intento])
+  useEffect(()=>{if(lista.current)lista.current.scrollTop=0},[busqueda,categoria])
+  const grupos = useMemo(()=>agruparTienda(data,precioVigente),[data])
+  const visibles = filtrarTienda(grupos,busqueda,categoria)
+  const cantidad = carrito.reduce((s,p)=>s+p.cantidad,0)
+  return <main className="contenido gestion-catalogo tienda-pagina">
+    <div className="tienda-titulo"><div><h1>Productos</h1><p>Vegetales y mixes listos para cocinar.</p></div>
+      {onCarrito&&<button type="button" className="tienda-ver-carrito" onClick={onCarrito} disabled={ocupado}>Ver carrito · {cantidad} {cantidad===1?'unidad':'unidades'} {cantidad>0&&<strong>{moneda(subtotalCarrito(carrito))}</strong>}</button>}
+    </div>
+    <div className="tienda-barra">
+      <label className="tienda-busqueda"><span className="tienda-sr">Buscar productos</span><input type="search" placeholder="Buscá un vegetal o mix…" value={busqueda} onChange={e=>setBusqueda(e.target.value)}/></label>
+      <div className="tienda-categorias" role="group" aria-label="Filtrar catálogo">
+        {[['todos','Todos'],['vegetal','Vegetales'],['mix','Mixes'],['ofertas','Ofertas']].map(([id,texto])=><button type="button" key={id} aria-pressed={categoria===id} onClick={()=>setCategoria(id)}>{texto}</button>)}
+      </div>
+      {data && <span className="tienda-conteo">{visibles.length} productos</span>}
+    </div>
+    {error ? <div className="tienda-vacio"><p role="alert">{error}</p><button type="button" onClick={()=>setIntento(n=>n+1)}>Reintentar</button></div>
+      : !data ? <p role="status">Cargando catálogo…</p>
+      : <div className="tienda-scroll" ref={lista} role="region" aria-label="Catálogo de productos" tabIndex={0}>
+        {visibles.length ? <div className="tienda-grid">{visibles.map(({vegetal,variantes})=>
+          <ProductoCard key={`${vegetal.id}-${categoria==='ofertas'?'oferta':'normal'}`} {...{vegetal,variantes,onAgregar,carrito,ocupado}} preferirOferta={categoria==='ofertas'}/>
+        )}</div> : <p className="tienda-vacio">No encontramos productos con esos filtros.</p>}
+      </div>}
+  </main>
 }
