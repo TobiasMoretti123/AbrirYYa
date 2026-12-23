@@ -1527,3 +1527,28 @@
 #root .perfil-cliente .perfil-campos > div > small {
   margin:0; font-size:12px; font-weight:400; line-height:1.25;
 }
+
+/* Nuestra historia: retrato de las creadoras, con su proporción original. */
+.about-hero-duenas > div { flex:1 1 0; min-width:0; }
+.about-hero-duenas .about-duenas {
+  flex:0 1 310px; width:min(100%,310px); min-width:0; margin:0;
+  padding:8px; border:1px solid #dce2ce; border-radius:24px;
+  background:#fffdf6; box-shadow:0 10px 30px #405b3115;
+}
+.about-hero-duenas .about-duenas img {
+  display:block; width:100%; max-width:100%; height:auto;
+  aspect-ratio:3/4; object-fit:contain; border-radius:17px;
+}
+.about-duenas figcaption {
+  display:grid; gap:3px; text-align:center; padding:12px 8px 7px; color:#405b31;
+}
+.about-duenas figcaption span { font-size:12px; color:#687058; }
+@media(max-width:760px) {
+  .about-hero-duenas { gap:24px; }
+  .about-hero-duenas > div { flex:auto; width:100%; }
+  .about-hero-duenas .about-duenas { flex:none; width:min(100%,280px); }
+}
+.about-story h2 {
+  font-size: clamp(24px, 3vw, 32px);
+  line-height: 1.2;
+}

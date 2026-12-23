@@ -15,7 +15,7 @@ function Menu({ usuario, pagina, onNavigate, onLogout, cantidadCarrito, onCarrit
   const enlacesTienda = [
     { id: 'productos', texto: usuario.esAdministrador ? 'Productos' : 'Comprar' },
     ...(!usuario.esAdministrador ? [{id:'pedidos',texto:'Mis pedidos'}] : []),
-    { id: 'nosotros', texto: 'Sobre nosotros' },
+    { id: 'nosotros', texto: 'Sobre nosotras' },
   ]
   const enlaces = [{ id: 'inicio', texto: 'Inicio' }, ...enlacesTienda]
 
