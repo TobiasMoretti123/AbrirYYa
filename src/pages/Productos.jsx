@@ -5,8 +5,9 @@ import { cargarCatalogo, imagenUrl, moneda, precioVigente } from '../services/pr
 import { mensajeError } from '../utils/mensajesError'
 import {
   agruparTienda, filtrarTienda, ordenarVariantes, varianteInicial, varianteAlCambiarCorte,
-  cantidadValida, importeCantidad, cantidadRestanteCarrito, MAX_CANTIDAD
+  cantidadValida, importeCantidad, cantidadRestanteCarrito, avisoProductoAgregado, MAX_CANTIDAD
 } from '../utils/tienda'
+import '../styles/tienda-avisos.css'
 
 function FotoProducto({ ruta, nombre, referencia }) {
   const [fallo,setFallo] = useState(false)
@@ -22,6 +23,21 @@ function FotoProducto({ ruta, nombre, referencia }) {
       footer={<button type="button" className="modal-btn-primario" onClick={()=>setAmpliada(false)}>Cerrar</button>}>
       <img src={src} alt={nombre} className="tienda-foto-completa"/>
       {referencia && <p className="tienda-foto-nota">Foto de referencia de otro corte del mismo producto.</p>}
+    </Modal>}
+  </>
+}
+
+// El detalle vive en un diálogo, fuera del flujo del grid: no cambia
+// la altura de la tarjeta, incluso con listas de ingredientes largas.
+export function IngredientesMezcla({vegetal}){
+  const [abierto,A]=useState(false)
+  return <>
+    <button type="button" className="tienda-ingredientes-btn" aria-haspopup="dialog" onClick={()=>A(true)}>
+      Ingredientes <span aria-hidden="true">›</span>
+    </button>
+    {abierto&&<Modal titulo={`Ingredientes · ${vegetal.nombre}`} size="chico" className="tienda-ingredientes-modal" onClose={()=>A(false)}
+      footer={<button type="button" className="modal-btn-primario" onClick={()=>A(false)}>Cerrar</button>}>
+      <p className="tienda-ingredientes-texto">{vegetal.ingredientes?.trim()||'Mezcla de vegetales'}</p>
     </Modal>}
   </>
 }
@@ -71,7 +87,7 @@ export function ProductoCard({ vegetal, variantes, onAgregar, carrito = [], pref
     <div className="tienda-card-contenido">
       <div className="tienda-card-titulo"><h2>{vegetal.nombre}</h2>{mix&&<span className="tienda-tipo">Mezcla</span>}</div>
       <div className="tienda-presentacion">
-        {mix ? <details className="tienda-ingredientes"><summary>Ingredientes</summary><p>{vegetal.ingredientes || 'Mezcla de vegetales'}</p></details> :
+        {mix ? <IngredientesMezcla vegetal={vegetal}/> :
           <label>Corte<select value={corte?.id ?? ''} disabled={ocupado || cortes.length<=1} onChange={e=>cambiarCorte(e.target.value)}>{cortes.map(c=><option key={c.id} value={c.id}>{c.corte}</option>)}</select></label>}
         <label>{unidadPresentacion(seleccionado?.r)==='personas'?'Personas':'Peso'}<select value={clavePresentacion(seleccionado?.r)} disabled={ocupado || presentaciones.length<=1} onChange={e=>{setPeso(e.target.value);setEdicion(null)}}>{presentaciones.map(v=><option key={v.p.id} value={clavePresentacion(v.r)}>{etiquetaPresentacion(clavePresentacion(v.r))}{v.r.base>v.r.precio?' · Oferta':''}</option>)}</select></label>
       </div>
@@ -104,6 +120,20 @@ export default function Productos({ onAgregar, carrito = [], ocupado = false }) 
   const [categoria,setCategoria] = useState('todos')
   const [intento,setIntento] = useState(0)
   const lista = useRef(null)
+  const [aviso,setAviso]=useState(null)
+  const temporizador=useRef(null)
+  useEffect(()=>()=>clearTimeout(temporizador.current),[])
+  function agregarConAviso(variante,cantidad){
+    const exito=onAgregar(variante,cantidad)!==false
+    clearTimeout(temporizador.current)
+    if(exito){
+      setAviso({...avisoProductoAgregado(variante,cantidad),tipo:'exito'})
+    }else{
+      setAviso({tipo:'error',titulo:'No se pudo agregar el producto',detalle:cantidadRestanteCarrito(carrito,variante.p.id)<cantidad?'Revisá el límite de unidades en el carrito.':'Intentá nuevamente.'})
+    }
+    temporizador.current=setTimeout(()=>setAviso(null),exito?2000:4000)
+    return exito
+  }
   useEffect(()=>{
     let activo=true
     setError('')
@@ -114,6 +144,12 @@ export default function Productos({ onAgregar, carrito = [], ocupado = false }) 
   const grupos = useMemo(()=>agruparTienda(data,precioVigente),[data])
   const visibles = filtrarTienda(grupos,busqueda,categoria)
   return <main className="contenido gestion-catalogo tienda-pagina">
+    {onAgregar&&<div className="tienda-aviso-region" role="status" aria-live="polite" aria-atomic="true">
+      {aviso&&<div className={`tienda-aviso-flotante tienda-aviso-${aviso.tipo}`}>
+        <span className="tienda-aviso-icono" aria-hidden="true">{aviso.tipo==='exito'?'✓':'!'}</span>
+        <div>{aviso.tipo==='exito'&&<small>Agregado al carrito</small>}<strong>{aviso.titulo}</strong><span>{aviso.detalle}</span></div>
+      </div>}
+    </div>}
     <div className="tienda-titulo"><div><h1>{onAgregar ? 'Comprar' : 'Productos'}</h1><p>Vegetales y mezclas listas para cocinar.</p></div>
     </div>
     <div className="tienda-barra">
@@ -127,7 +163,7 @@ export default function Productos({ onAgregar, carrito = [], ocupado = false }) 
       : !data ? <p role="status">Cargando catálogo…</p>
       : <div className="tienda-scroll" ref={lista} role="region" aria-label="Catálogo de productos" tabIndex={0}>
         {visibles.length ? <div className="tienda-grid">{visibles.map(({vegetal,variantes})=>
-          <ProductoCard key={`${vegetal.id}-${categoria==='ofertas'?'oferta':'normal'}`} {...{vegetal,variantes,onAgregar,carrito,ocupado}} preferirOferta={categoria==='ofertas'}/>
+          <ProductoCard key={`${vegetal.id}-${categoria==='ofertas'?'oferta':'normal'}`} {...{vegetal,variantes,carrito,ocupado}} onAgregar={onAgregar?agregarConAviso:undefined} preferirOferta={categoria==='ofertas'}/>
         )}</div> : <p className="tienda-vacio">No encontramos productos con esos filtros.</p>}
       </div>}
   </main>

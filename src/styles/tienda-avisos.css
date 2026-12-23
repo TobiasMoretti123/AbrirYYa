@@ -1,0 +1,77 @@
+/* Comprar: los ingredientes no agrandan ni desplazan las tarjetas. */
+#root .tienda-pagina .tienda-presentacion .tienda-ingredientes-btn {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:4px;
+  width:100%;
+  min-width:0;
+  min-height:36px;
+  margin:0;
+  padding:6px 8px;
+  color:#405b31;
+  background:#f4f6ed;
+  border:1px solid #dce2ce;
+  border-radius:7px;
+  font-size:12px;
+  font-weight:600;
+  text-align:left;
+}
+#root .tienda-pagina .tienda-ingredientes-btn:hover {
+  background:#e6edda;
+  border-color:#cbd3b9;
+}
+#root .tienda-ingredientes-modal .tienda-ingredientes-texto {
+  margin:0;
+  font-size:15px;
+  line-height:1.6;
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+}
+@media(max-width:480px) {
+  #root .tienda-pagina .tienda-presentacion .tienda-ingredientes-btn { min-height:36px; }
+}
+
+/* Aviso local: no ocupa espacio del catálogo ni desplaza la página. */
+.tienda-aviso-region {
+  position:fixed;
+  bottom: max(22px, env(safe-area-inset-bottom));
+  right: max(22px, env(safe-area-inset-right));
+  z-index:60;
+  pointer-events:none;
+  width:min(390px,calc(100vw - 44px));
+}
+.tienda-aviso-flotante {
+  display:flex;
+  align-items:center;
+  gap:12px;
+  padding:15px 18px;
+  color:#344c29;
+  border:1px solid #cad7b6;
+  background:#eff5e5;
+  border-radius:13px;
+  box-shadow:0 8px 26px #344c292b;
+  font-size:15px;
+  line-height:1.35;
+}
+.tienda-aviso-icono {
+  flex:0 0 32px;
+  display:grid;
+  place-items:center;
+  width:32px;
+  height:32px;
+  border-radius:50%;
+  color:#fff;
+  background:#405b31;
+  font-size:20px;
+  font-weight:700;
+}
+.tienda-aviso-flotante > div { display:grid; gap:2px; min-width:0; overflow-wrap:anywhere; }
+.tienda-aviso-flotante strong { font-size:17px; }
+.tienda-aviso-flotante small { font-size:12px; font-weight:650; color:#52663c; }
+.tienda-aviso-error { color:#8d352b; background:#fff3ef; border-color:#e9bcb5; }
+.tienda-aviso-error .tienda-aviso-icono { background:#a33c30; }
+@media(max-width:480px) {
+  .tienda-aviso-region { right:12px; bottom:max(12px, env(safe-area-inset-bottom)); width:calc(100vw - 24px); }
+  .tienda-aviso-flotante { padding:12px 14px; gap:9px; }
+}

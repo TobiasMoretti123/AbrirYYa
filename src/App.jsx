@@ -19,7 +19,7 @@ import MiPerfil from './pages/MiPerfil'
 import { actualizarPerfil } from './services/usuarioService'
 import Carrito from './components/Carrito'
 import { crearPedido } from './services/pedidoService'
-import { agregarLineaCarrito, modificarCantidadCarrito, cantidadRestanteCarrito } from './utils/tienda'
+import { agregarLineaCarrito, modificarCantidadCarrito } from './utils/tienda'
 
 const betaPrivada = import.meta.env.VITE_REGISTRO_PUBLICO !== 'true'
 
@@ -47,13 +47,8 @@ function App() {
   function agregarProducto(v,cantidad) {
     if (comprando || !usuarioActual || usuarioActual.esAdministrador) return false
     const nuevo = agregarLineaCarrito(carrito,v,cantidad)
-    if (nuevo === carrito) {
-      setAvisoCompra(cantidadRestanteCarrito(carrito,v?.p?.id)===0?'Alcanzaste el límite de esta presentación o del carrito. Podés editarlo desde el carrito.':'No se pudo agregar esa cantidad. Revisá las unidades disponibles para agregar.')
-      return false
-    }
+    if (nuevo === carrito) return false
     cambiarCarrito(a => agregarLineaCarrito(a,v,cantidad))
-    const acumuladas=nuevo.find(p=>p.id===v.p.id).cantidad
-    setAvisoCompra(`${v.v.nombre}: agregaste ${cantidad} ${Number(cantidad)===1?'unidad':'unidades'}. ${acumuladas} de esta presentación en el carrito.`)
     return true
   }
   function cambiarCantidadProducto(id,cantidad) {

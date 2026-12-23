@@ -1,4 +1,4 @@
-import { clavePresentacion, compararPresentaciones } from './presentaciones.js'
+import { clavePresentacion, compararPresentaciones, etiquetaPresentacion, unidadPresentacion } from './presentaciones.js'
 import { normalizarBusqueda, fraccion } from './precios.js'
 
 export const MAX_CANTIDAD = 99
@@ -102,4 +102,18 @@ export function modificarCantidadCarrito(items,id,cantidad) {
   const anterior=items.find(p=>p.id===id)
   if(!anterior || anterior.cantidad===Number(cantidad)) return items
   return items.map(p=>p.id===id?{...p,cantidad:Number(cantidad)}:p)
+}
+
+// Describir sólo las unidades que se acaban de agregar, no el acumulado.
+export function avisoProductoAgregado(variante,cantidad){
+  const unidades=Number(cantidad)
+  const medida=etiquetaPresentacion(clavePresentacion(variante.r))
+  const textoCantidad=`${unidades} ${unidades===1?'unidad':'unidades'}`
+  const corte=variante.v.categoria==='mix'||variante.c.corte==='Mix'?'':variante.c.corte
+  return {
+    titulo:[variante.v.nombre,corte].filter(Boolean).join(' · '),
+    detalle:unidadPresentacion(variante.r)==='personas'
+      ? `${textoCantidad} · ${medida.toLowerCase()}${unidades>1?' c/u':''}`
+      : `${textoCantidad} de ${medida}`
+  }
 }
