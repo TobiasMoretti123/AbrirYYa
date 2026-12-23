@@ -113,7 +113,6 @@ export default function Productos({ onAgregar, carrito = [], onCarrito, ocupado 
   const cantidad = carrito.reduce((s,p)=>s+p.cantidad,0)
   return <main className="contenido gestion-catalogo tienda-pagina">
     <div className="tienda-titulo"><div><h1>{onAgregar ? 'Comprar' : 'Productos'}</h1><p>Vegetales y mezclas listas para cocinar.</p></div>
-      {onCarrito&&<button type="button" className="tienda-ver-carrito" onClick={onCarrito} disabled={ocupado}>Ver carrito · {cantidad} {cantidad===1?'unidad':'unidades'} {cantidad>0&&<strong>{moneda(subtotalCarrito(carrito))}</strong>}</button>}
     </div>
     <div className="tienda-barra">
       <label className="tienda-busqueda"><span className="tienda-sr">Buscar productos</span><input type="search" placeholder="Buscá un vegetal o mezcla…" value={busqueda} onChange={e=>setBusqueda(e.target.value)}/></label>

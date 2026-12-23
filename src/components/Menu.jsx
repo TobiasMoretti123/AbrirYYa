@@ -49,9 +49,7 @@ function Menu({ usuario, pagina, onNavigate, onLogout, cantidadCarrito, onCarrit
         </button>}
         <div className="usuario-conectado">
           <strong>{usuario.nombre} {usuario.apellido}</strong>
-          <small>
-            {usuario.esAdministrador ? 'Administrador' : 'Cliente'}
-          </small>
+          {usuario.esAdministrador ? <small>Administrador</small> : <button type="button" className="nav-domicilio" title={usuario.direccion||'Agregá tu domicilio'} onClick={()=>{setAbierto(false);onNavigate('perfil')}}>{usuario.direccion||'Agregar domicilio'}</button>}
         </div>
 
         <button

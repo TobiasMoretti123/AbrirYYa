@@ -1363,3 +1363,32 @@
 .modal-presentacion-fila input { width:100%; min-width:0; }
 .modal-presentacion-fila button { padding:0; height:38px; font-size:21px; }
 .modal-agregar-presentacion { align-self:flex-start; margin-top:6px; }
+
+/* Domicilio por dirección, sin mapas. */
+.buscador-domicilio { display:grid; gap:10px; min-width:0; }
+.buscador-domicilio .domicilio-campos { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.buscador-domicilio .domicilio-calle-altura { display:grid; grid-column:1/-1; grid-template-columns:minmax(0,1fr) minmax(76px,.35fr); gap:9px; }
+#root .buscador-domicilio label { display:grid; gap:4px; min-width:0; margin:0; color:#3e542b; font-weight:700; }
+#root .buscador-domicilio :is(input,select) { box-sizing:border-box; width:100%; min-width:0; height:42px; padding:8px 10px; border:1px solid #cbd4bd; border-radius:8px; background:#fff; color:#344c29; font:inherit; font-weight:400; }
+#root .buscador-domicilio button { margin:0; width:auto; min-width:0; padding:9px 12px; border-radius:8px; }
+#root .buscador-domicilio .buscar-direccion-btn { background:#405b31; color:white; border:1px solid #405b31; }
+#root .buscador-domicilio button:disabled { opacity:.55; cursor:not-allowed; }
+.buscador-domicilio .domicilio-resultados { display:grid; max-height:180px; overflow:auto; gap:5px; padding:5px; border:1px solid #d5ddc7; border-radius:8px; }
+#root .domicilio-resultados button { display:flex; justify-content:space-between; align-items:center; gap:9px; text-align:left; background:#f4f6ed; color:#405532; border:1px solid #d8dfcb; }
+#root .buscador-domicilio .domicilio-manual { background:transparent; color:#405532; border:1px solid #cbd4bd; font-size:13px; }
+.domicilio-confirmado { display:flex; align-items:center; justify-content:space-between; gap:8px; background:#f0f3e7; border:1px solid #d5ddc7; border-radius:9px; padding:10px; }
+.domicilio-confirmado>div { display:grid; gap:4px; min-width:0; overflow-wrap:anywhere; }
+.domicilio-aviso { color:#6c654f; margin:0; font-size:13px; }
+.registro-box { max-width:550px; }
+.registro-domicilio { display:grid; gap:9px; border-top:1px solid #d5ddc7; padding-top:14px; margin-top:19px; }
+.registro-domicilio h2 { font-size:18px; margin:0; color:#405532; }
+.contacto-vendedores { display:grid; gap:8px; background:#f0f3e7; border:1px solid #d8dfc9; padding:14px; border-radius:10px; }
+.contacto-vendedores h3,.contacto-vendedores p { margin:0; }
+.contacto-vendedores h3 { color:#405532; font-size:16px; }
+.contacto-vendedores-pendiente { color:#6a735d; font-size:13px; }
+.contacto-vendedores-lista { display:grid; gap:8px; }
+.contacto-vendedores-lista a { display:grid; gap:4px; padding:9px 12px; text-decoration:none; background:white; color:#405532; border:1px solid #cbd4bd; border-radius:8px; }
+.usuario-conectado { min-width:0; }
+#root .navbar button.nav-domicilio { background:transparent; border:0; padding:0; margin:0; font:inherit; color:#747f60; font-size:12px; text-align:inherit; max-width:clamp(120px,17vw,240px); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#root .navbar button.nav-domicilio:hover { color:#405532; text-decoration:underline; }
+@media(max-width:500px){.buscador-domicilio .domicilio-campos {grid-template-columns:1fr}.registro-box{padding:22px}#root .navbar button.nav-domicilio{max-width:42vw}}

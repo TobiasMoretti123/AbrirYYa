@@ -1,6 +1,7 @@
 
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { consultarCobertura, type Cobertura } from './cobertura.ts'
+import { resolverSeleccion, seleccionValida } from '../_shared/direcciones.mjs'
 
 // Configuración de respuestas HTTP
 const headers = {
@@ -101,7 +102,7 @@ async function geocode(
         })
 
         throw new CotizacionError(
-            `No se pudo verificar la dirección de ${tipo}. Confirmá la ubicación en el mapa.`, 400, tipo === 'destino' ? 'UBICACION_DESTINO' : 'UBICACION_ORIGEN'
+            `No se pudo verificar la dirección de ${tipo}. Revisá la dirección de origen con el responsable de envíos.`, 400, tipo === 'destino' ? 'UBICACION_DESTINO' : 'UBICACION_ORIGEN'
         )
     }
 
@@ -255,31 +256,14 @@ Deno.serve(async (req) => {
             }, 400)
         }
 
-        if (body.accion === 'direccion') {
-            const p = body.ubicacion
-            if (!Array.isArray(p) || p.length !== 2 || !p.every(n=>typeof n==='number'&&Number.isFinite(n)) || Math.abs(p[0])>90 || Math.abs(p[1])>180) return reply({error:'Ubicación inválida'},400)
-            const key = Deno.env.get('ORS_API_KEY')?.trim()
-            if (!key) return reply({error:'Mapas no configurados'},503)
-            const {data: permitido,error} = await db.rpc('reservar_cotizacion_envio',{p_cliente:user.id})
-            if(error || !permitido) return reply({error:'Esperá un minuto y reintentá'},429)
-            const url = new URL('https://api.heigit.org/pelias/v1/reverse')
-            url.searchParams.set('point.lat',String(p[0]));url.searchParams.set('point.lon',String(p[1]));url.searchParams.set('size','1')
-            const r = await fetch(url,{headers:{Authorization:key,Accept:'application/json'},signal:AbortSignal.timeout(10000)})
-            if(!r.ok) return reply({error:'Dirección no disponible'},502)
-            const f=(await r.json()).features?.[0]?.properties
-            return reply({direccion:typeof f?.label==='string'?f.label:'',exacta:f?.layer==='address'&&!!f?.housenumber})
-        }
-        const {
-            metodo,
-            subtotal, ubicacion, direccion: domicilio, referencias
-        } = body
+        const { metodo, subtotal, domicilioBusqueda, referencias } = body
 
         // Validar datos recibidos
         if (
-            !['envio', 'retiro'].includes(metodo) ||
+            !['envio', 'coordinar'].includes(metodo) ||
             typeof subtotal !== 'number' ||
             !Number.isFinite(subtotal) ||
-            subtotal <= 0
+            subtotal <= 0 || subtotal > 9999999999.99
         ) {
             return reply({
                 error: 'Los datos de la compra son inválidos.'
@@ -313,21 +297,16 @@ Deno.serve(async (req) => {
             }, 400)
         }
 
-        if (metodo === 'retiro' && !config.retiro) {
-            return reply({
-                error: 'El retiro en el local no está disponible.'
-            }, 400)
+        // El origen es un punto logístico privado, no un local de atención.
+        // Coordinar no depende de que haya un origen configurado.
+        if (metodo === 'envio' && (typeof config.origen !== 'string' || !config.origen.trim())) {
+            return reply({error:'El envío automático no está disponible. Podés coordinar con el vendedor.'},503)
         }
 
-        // Validar dirección de origen
-        if (
-            typeof config.origen !== 'string' ||
-            !config.origen.trim()
-        ) {
-            return reply({
-                error: 'La dirección de origen no está configurada.'
-            }, 503)
-        }
+        // Limitar también las cotizaciones para coordinar.
+        const {data: permitido,error: limiteError} = await db.rpc('reservar_cotizacion_envio',{p_cliente:user.id})
+        if(limiteError) return reply({error:'No pudimos comprobar la disponibilidad del servicio.'},503)
+        if(!permitido) return reply({error:'Demasiadas consultas. Esperá un minuto y reintentá.'},429)
 
         // Validar tarifas
         const tarifaBase = Number(config.base)
@@ -352,52 +331,33 @@ Deno.serve(async (req) => {
         let cobertura: Cobertura | null = null
         let destinoFinal: [number, number] | null = null
         let distancia_m = 0
-        let direccion = config.origen.trim()
+        let direccion = 'A coordinar con el vendedor'
 
         // Calcular envío a domicilio
         if (metodo === 'envio') {
 
-            if(typeof domicilio !== 'string' || !domicilio.trim() || domicilio.length>500 || (referencias!=null && (typeof referencias!=='string'||referencias.length>300))) return reply({error:'Confirmá el domicilio'},400)
-            direccion=domicilio.trim()+(referencias?.trim()?' — Referencias: '+referencias.trim():'')
-            if(!ubicacion) return reply({error:'Confirmá la ubicación en el mapa'},400)
+            if(!seleccionValida(domicilioBusqueda) || (referencias!=null && (typeof referencias!=='string'||referencias.length>300))) {
+                return reply({error:'Buscá y seleccioná un domicilio para calcular el envío.',codigo:'DOMICILIO_INVALIDO'},400)
+            }
 
-            // Obtener API Key
+            // Resolver la selección en Georef de nuevo desde el servidor.
+            // La cotización nunca usa coordenadas ni el texto libre remitidos
+            // por el navegador como autoridad para el precio o la zona.
+            let resultado
+            try {
+                resultado = await resolverSeleccion(domicilioBusqueda,{signal:AbortSignal.timeout(12000)})
+            } catch {
+                return reply({error:'No pudimos consultar las direcciones. Intentá nuevamente o coordiná con el vendedor.'},503)
+            }
+            if(!resultado) return reply({error:'No pudimos verificar esta dirección. Buscala nuevamente o coordiná con el vendedor.',codigo:'DOMICILIO_INVALIDO'},400)
+            const ubicacion = resultado.ubicacion as [number, number]
+            direccion=resultado.direccion+(referencias?.trim()?' — Referencias: '+referencias.trim():'')
+
+            // ORS se utiliza para distancia real por calles; el origen antiguo
+            // puede resolverse mediante ORS si aún no tiene coordenadas.
             const apiKey = Deno.env.get('ORS_API_KEY')?.trim()
-
-            if (!apiKey) {
-                return reply({
-                    error: 'Servicio de mapas no configurado.'
-                }, 503)
-            }
-
-            // Limitar consultas a la API
-            const {
-                data: permitido,
-                error: limiteError
-            } = await db.rpc(
-                'reservar_cotizacion_envio',
-                {
-                    p_cliente: user.id
-                }
-            )
-
-            if (limiteError) {
-                console.error('Error al comprobar límite de consultas')
-
-                return reply({
-                    error: 'No se pudo comprobar la disponibilidad del servicio.'
-                }, 503)
-            }
-
-            if (!permitido) {
-                return reply({
-                    error: 'Demasiadas consultas. Esperá un minuto y reintentá.'
-                }, 429)
-            }
-
-            // La cobertura se determina por coordenadas, nunca por el texto del domicilio.
+            if (!apiKey) return reply({error:'Servicio de recorridos no configurado. Podés coordinar con el vendedor.'},503)
             const puntoValido = (p: unknown): p is [number, number] => Array.isArray(p) && p.length === 2 && p.every(n => typeof n === 'number' && Number.isFinite(n)) && Math.abs(p[0]) <= 90 && Math.abs(p[1]) <= 180
-            if (!puntoValido(ubicacion)) return reply({error:'Ubicación inválida'},400)
 
             try {
                 cobertura = await consultarCobertura(ubicacion[0], ubicacion[1])
@@ -405,7 +365,7 @@ Deno.serve(async (req) => {
                 return reply({error:'No pudimos verificar la zona de entrega. Intentá nuevamente en unos segundos.'},503)
             }
             if (!cobertura) {
-                return reply({error:'Por el momento hacemos envíos únicamente dentro del AMBA. Podés elegir retiro en el local si está disponible.', codigo:'FUERA_COBERTURA'},400)
+                return reply({error:'Por el momento hacemos envíos únicamente dentro del AMBA. Podés coordinar con el vendedor.', codigo:'FUERA_COBERTURA'},400)
             }
 
             const origen = /\bArgentina\b/i.test(config.origen)

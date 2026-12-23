@@ -57,7 +57,7 @@ function App() {
   function quitarProducto(id) {
     if (!comprando) cambiarCarrito(a=>a.filter(p=>p.id!==id))
   }
-  async function comprar(cotizacion) {
+  async function comprar(cotizacion, metodo) {
     if(comprando || !carrito.length) return
     setComprando(true); setErrorCompra('')
     try {
@@ -66,7 +66,8 @@ function App() {
       await crearPedido(carrito,clave,cotizacion)
       cambiarCarrito(()=>[])
       setCarritoAbierto(false)
-      setAvisoCompra('¡Pedido confirmado! Nos pondremos en contacto para coordinar la entrega.')
+      setAvisoCompra(metodo==='coordinar'?'¡Pedido registrado! La entrega queda pendiente de coordinación.':'¡Pedido confirmado! Nos pondremos en contacto para coordinar la entrega.')
+      if(metodo==='coordinar')setPagina('pedidos')
     } catch(err) {
       console.error("Error al confirmar pedido", {code:err.code,message:err.message,details:err.details,hint:err.hint})
       setErrorCompra(err.message==='Precio actualizado'||err.message==='Producto no disponible'?'Un producto cambió de precio o disponibilidad. Quitalo del carrito y volvé a seleccionarlo desde el catálogo actualizado.':err.code==='PGRST202'?'El sistema de pedidos todavía no está disponible. Avisale al administrador.':['Cotización vencida o inválida','Cotización modificada','Configuración de envío modificada','Fuera de cobertura'].includes(err.message)?'La cotización ya no es válida. Volvé a calcular la entrega.':err.message==='Datos de entrega incompletos'?'Faltan datos de entrega en tu cuenta. Contactá al administrador.':'No pudimos confirmar el pedido. Intentá nuevamente sin modificar el carrito.')

@@ -1,10 +1,11 @@
 import { clavePresentacion, etiquetaPresentacion } from '../utils/presentaciones'
 import {useEffect,useState} from 'react'
-import ConfigEnvios from './ConfigEnvios'
+import ContactosVendedores from '../components/ContactosVendedores'
 import Modal, { AccionesModal } from '../components/Modal'
 import {cargarPedidos,cargarMisPedidos,cambiarEstadoPedido,ocultarPedidoCancelado,guardarResena} from '../services/pedidoService'
 import {moneda} from '../services/productoService'
 import PanelListado from '../components/PanelListado'
+import { etiquetaMetodoEntrega } from '../utils/envios'
 import {numeroPedido, filtrarPedidosAdmin, resumenCompra} from '../utils/listadosAdmin'
 const fechaPedido=p=>new Date(p.creado_en).toLocaleString('es-AR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:false})
 const estados=['Pendiente','Confirmado','En preparación','En camino','Entregado','Cancelado']
@@ -12,34 +13,10 @@ const estadosVisibles=estados
 const siguientes=e=>estados.filter(estado=>estado!==e)
 export default function GestionEnvios({clienteId=null}) {
  const admin = !clienteId
- const [seccion, setSeccion] = useState('pedidos')
- const [configOcupada, setConfigOcupada] = useState(false)
- const [configModificada, setConfigModificada] = useState(false)
- const [confirmarSalida, setConfirmarSalida] = useState(null)
-
- function cambiarSeccion(destino) {
-   if (seccion === destino || configOcupada) return
-   if (seccion === 'configuracion' && configModificada) { setConfirmarSalida(destino); return }
-   setConfigModificada(false)
-   setSeccion(destino)
- }
-
- const verConfiguracion = admin && seccion === 'configuracion'
- return <main className={`contenido gestion-productos envios-panel ${admin && !verConfiguracion ? 'admin-listado-pagina envios-listado-pagina' : ''}`}>
+ return <main className={`contenido gestion-productos envios-panel ${admin ? 'admin-listado-pagina envios-listado-pagina' : ''}`}>
    <div className="admin-listado-titulo"><div><h1>{admin?'Gestión de envíos':'Mis pedidos'}</h1>
-   <p>{admin?(verConfiguracion?'Administrá las tarifas y condiciones de entrega.':'Administrá los pedidos de tus clientes.'):'Consultá el estado de tus compras.'}</p></div></div>
-   {admin && <div className="envios-pestanas" role="group" aria-label="Secciones de gestión de envíos">
-     <button type="button" aria-pressed={!verConfiguracion} className={!verConfiguracion?'seleccionado':''} disabled={configOcupada} onClick={()=>cambiarSeccion('pedidos')}>Pedidos</button>
-     <button type="button" aria-pressed={verConfiguracion} className={verConfiguracion?'seleccionado':''} onClick={()=>cambiarSeccion('configuracion')}>Configuración</button>
-   </div>}
-   {verConfiguracion
-     ? <ConfigEnvios onBusyChange={setConfigOcupada} onDirtyChange={setConfigModificada}/>
-     : <ListadoPedidos clienteId={clienteId}/>}
-   {confirmarSalida && <Modal titulo="Cambios sin guardar" size="chico" onClose={()=>setConfirmarSalida(null)} alert
-     footer={<AccionesModal onClose={()=>setConfirmarSalida(null)} cancelar="Seguir editando" texto="Salir sin guardar" peligro
-       onConfirm={()=>{setConfigModificada(false);setSeccion(confirmarSalida);setConfirmarSalida(null)}}/>}>
-     <p>¿Querés volver a los pedidos sin guardar los cambios de configuración?</p>
-   </Modal>}
+   <p>{admin?'Administrá los pedidos de tus clientes.':'Consultá el estado de tus compras.'}</p></div></div>
+   <ListadoPedidos clienteId={clienteId}/>
  </main>
 }
 
@@ -89,7 +66,7 @@ function ListadoPedidos({clienteId=null}){
 function Fila({p,A,K,D,ocupado}) {
  return <tr>
    <td><strong>{numeroPedido(p)}</strong><small>{fechaPedido(p)}</small></td>
-   <td><strong>{p.nombre}</strong><small>{p.metodo_entrega==='retiro'?'Retiro en local':p.metodo_entrega==='envio'?'Envío a domicilio':''}</small></td>
+   <td><strong>{p.nombre}</strong><small>{etiquetaMetodoEntrega(p.metodo_entrega)}</small></td>
    <td className="admin-precio">{moneda(p.total)}</td>
    <td><span className={'envios-estado estado-'+estados.indexOf(p.estado)}>{p.estado}</span></td>
    <td><div className="envios-fila-acciones">
@@ -102,16 +79,17 @@ function Fila({p,A,K,D,ocupado}) {
 
 export function DetallePedido({p,admin,onClose}) {
  const {items,subtotal,envio,total}=resumenCompra(p)
- const metodo=p.metodo_entrega==='retiro'?'Retiro en local':p.metodo_entrega==='envio'?'Envío a domicilio':'No registrado'
+ const metodo=etiquetaMetodoEntrega(p.metodo_entrega)
  return <Modal titulo={`Detalle del pedido ${numeroPedido(p)}`} size="ancho" className="pedido-detalle-modal" onClose={onClose}
    footer={<div className="pedido-detalle-pie"><div><span>Total de la compra</span><strong>{moneda(total)}</strong></div><button type="button" className="modal-btn-primario" onClick={onClose}>Cerrar</button></div>}>
    <div className="pedido-detalle-cabecera"><span>{fechaPedido(p)}</span><span className={'envios-estado estado-'+estados.indexOf(p.estado)}>{p.estado}</span></div>
    <div className="pedido-detalle-grid">
      <div className="pedido-detalle-bloque"><h3>Datos del cliente</h3><strong>{p.nombre}</strong><span>{p.email || 'Sin email'}</span><span>{p.telefono || 'Sin teléfono'}</span></div>
-     <div className="pedido-detalle-bloque"><h3>Entrega</h3><strong>{metodo}</strong><span>{p.direccion || 'Sin dirección registrada'}</span>{p.municipio_envio&&<span>Zona: {p.municipio_envio}</span>}
+     <div className="pedido-detalle-bloque"><h3>Entrega</h3><strong>{metodo}</strong><span>{p.metodo_entrega==='coordinar'?'Lugar y horario a acordar':p.direccion || 'Sin dirección registrada'}</span>{p.municipio_envio&&<span>Zona: {p.municipio_envio}</span>}
        {admin&&p.destino_lat!=null&&p.destino_lng!=null&&<a target="_blank" rel="noopener noreferrer" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.destino_lat+','+p.destino_lng)}`}>Ver ubicación de entrega</a>}
      </div>
    </div>
+   {!admin&&p.metodo_entrega==='coordinar'&&!['Cancelado','Entregado'].includes(p.estado)&&<ContactosVendedores/>}
    {p.estado==='Cancelado'&&<Motivo p={p}/>}
    <h3 className="pedido-detalle-subtitulo">Productos de la compra</h3>
    <div className="pedido-detalle-tabla-scroll"><table className="producto-tabla pedido-detalle-tabla">
@@ -120,7 +98,7 @@ export function DetallePedido({p,admin,onClose}) {
        {!items.length&&<tr><td colSpan={5}>No hay detalles registrados para este pedido.</td></tr>}
      </tbody>
    </table></div>
-   <div className="pedido-detalle-costos"><div><span>Subtotal de productos</span><strong>{moneda(subtotal)}</strong></div><div><span>{p.metodo_entrega==='retiro'?'Retiro':'Envío'}</span><strong>{envio===0?'Sin costo':moneda(envio)}</strong></div></div>
+   <div className="pedido-detalle-costos"><div><span>Subtotal de productos</span><strong>{moneda(subtotal)}</strong></div><div><span>{p.metodo_entrega==='coordinar'?'Envío a coordinar':p.metodo_entrega==='retiro'?'Retiro anterior':'Envío'}</span><strong>{p.metodo_entrega==='coordinar'?'A acordar':envio===0?'Sin costo':moneda(envio)}</strong></div></div>
    {Number(p.resena_estrellas)>0&&<div className="pedido-resena pedido-detalle-resena"><strong>{admin?'Reseña del cliente':'Tu reseña'}</strong><Estrellas valor={p.resena_estrellas}/><p>{p.resena_comentario}</p></div>}
  </Modal>
 }
@@ -134,7 +112,7 @@ function Motivo({p}){return <div className="pedido-motivo"><strong>Motivo de can
 function PedidoCliente({p,D,ocupado,onResena,onDetalle}){
  const paso=estados.indexOf(p.estado)
  return <article className="mis-pedido-card">
- <header className="mis-pedido-cabecera"><div><strong>Pedido {numeroPedido(p)}</strong><small>{fechaPedido(p)}</small></div><span className={'envios-estado estado-'+paso}>{p.estado}</span></header>
+ <header className="mis-pedido-cabecera"><div><strong>Pedido {numeroPedido(p)}</strong><small>{fechaPedido(p)} · {etiquetaMetodoEntrega(p.metodo_entrega)}</small></div><span className={'envios-estado estado-'+paso}>{p.estado}</span></header>
  {paso>=0&&paso<5?<><ol className="mis-pedido-progreso" aria-label="Progreso del pedido">{estados.slice(0,5).map((e,i)=><li key={e} className={i<=paso?'alcanzado':''} aria-current={i===paso?'step':undefined}><span className="mis-pedido-icono"><IconoPaso i={i} completo={i<paso}/></span><span className="mis-pedido-etapa">{e}</span></li>)}</ol><p className="mis-pedido-mensaje">{mensajesEstado[paso]}</p></>:<p className={paso===5?'mis-pedido-cancelado':'mis-pedido-mensaje'}>{paso===5?'Este pedido fue cancelado.':'Estado del pedido no disponible.'}</p>}
  {paso===5&&<Motivo p={p}/>}
  <div className="mis-pedido-total"><strong>Total de la compra</strong><strong>{moneda(p.total)}</strong></div>
