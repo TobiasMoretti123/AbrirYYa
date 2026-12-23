@@ -1,3 +1,4 @@
+import Modal from './Modal'
 import {useEffect,useState} from 'react'
 import DomicilioEditor from './DomicilioEditor'
 import {supabase} from '../services/supabase'
@@ -48,8 +49,12 @@ export default function Carrito({usuario,onGuardarDomicilio,items,onCantidad,onC
  const subtotal=items.reduce((s,p)=>s+(p.precioOriginal ?? p.precio)*p.cantidad,0)
  const ahorro=subtotal-total
  const cantidad=items.reduce((s,p)=>s+p.cantidad,0)
- return <div className="producto-modal-fondo"><section className="producto-modal carrito-modal" role="dialog" aria-modal="true" aria-label="Mi carrito">
- <header className="carrito-cabecera"><h2>Mi carrito</h2><button type="button" disabled={ocupado} onClick={onCerrar} aria-label="Cerrar carrito">×</button></header>
+ const acciones = <>
+   {!!items.length&&<div className="carrito-total modal-carrito-total"><strong>{valida?'Total de la compra':'Subtotal de productos'}</strong><strong>{moneda(total+(valida?Number(q.precio):0))}</strong></div>}
+   <button type="button" className="modal-btn-secundario" disabled={ocupado} onClick={onCerrar}>Seguir comprando</button>
+   {!!items.length&&<button type="button" className="modal-btn-primario" disabled={ocupado||busy||!valida} onClick={()=>{if(Date.parse(q.vence)<=Date.now()){setAhora(Date.now());return}onComprar(q.id)}}>{ocupado?'Registrando pedido...':'Confirmar compra'}</button>}
+ </>
+ return <Modal titulo="Mi carrito" size="carrito" className="carrito-modal" onClose={onCerrar} busy={ocupado} footer={acciones} error={error}>
  <p className="carrito-secundario">{cantidad} unidades en tu carrito</p>
  {!items.length?<p>Tu carrito está vacío. ¡Elegí tus vegetales favoritos!</p>:items.map(p=><article className="carrito-item" key={p.id}>
  {p.imagen?<img className="carrito-foto" src={imagenUrl(p.imagen)} alt=""/>:<div className="carrito-foto carrito-placeholder" aria-hidden="true">🌿</div>}
@@ -61,13 +66,11 @@ export default function Carrito({usuario,onGuardarDomicilio,items,onCantidad,onC
  {metodo==='envio'&&<section className="envio-panel"><h3>Domicilio de entrega</h3><p className="envio-promocion"><strong>Envíos a todo el AMBA.</strong> {minimoVisible!==null?<> Envío gratis desde {moneda(minimoVisible)} únicamente en Avellaneda, Lanús y CABA.</>:<> Promoción de envío gratuito exclusiva para Avellaneda, Lanús y CABA. Consultá el mínimo vigente al cotizar.</>}</p>{dir.direccion&&<p>{dir.direccion}</p>}{dir.referencias&&<small>{dir.referencias}</small>}{ubicacion&&<small>✓ Ubicación confirmada</small>}{mapa?<DomicilioEditor value={{...dir,ubicacion}} alternativo onCancel={()=>Mapa(false)} onSave={async(d,habitual)=>{if(habitual)await onGuardarDomicilio(d);D({direccion:d.direccion,referencias:d.referencias});U(d.ubicacion);Q(null);E('');Mapa(false)}}/>:<button type="button" disabled={ocupado} onClick={()=>Mapa(true)}>{ubicacion?'Cambiar domicilio':'Seleccionar domicilio en el mapa'}</button>}</section>}
  <div className="envio-resultado" aria-live="polite">
  {!listo?<p>Confirmá tu domicilio en el mapa para calcular el envío.</p>:valida?<><strong>✓ {metodo==='envio'?'Envío calculado automáticamente':'Retiro disponible'}</strong>{metodo==='envio'&&<><div><span>Zona de entrega</span><strong>{q.municipio_envio || 'AMBA'}</strong></div><div><span>Distancia estimada</span><span>{(q.distancia_m/1000).toFixed(2)} km</span></div>{q.zona_envio==='promocion'&&minimoCotizado!==null&&(total>=minimoCotizado&&Number(q.precio)===0?<p className="envio-promocion"><strong>¡Tu compra tiene envío gratis!</strong></p>:total<minimoCotizado&&Number(q.precio)>0?<p className="envio-promocion">Te faltan <strong>{moneda(minimoCotizado-total)}</strong> para obtener envío gratis.</p>:null)}{q.zona_envio==='amba'&&<p>En esta zona el envío se calcula según la distancia.</p>}</>}<div><span>Costo de envío</span><strong>{Number(q.precio)===0?'Gratis':moneda(q.precio)}</strong></div></>:vencida?<><p>La cotización venció.</p><button type="button" onClick={()=>{Q(null);E('');reintentar(n=>n+1)}}>Actualizar cotización</button></>:err?.firma===firma&&!busy?<><p role="alert">{err.mensaje}</p><button type="button" onClick={()=>{E('');reintentar(n=>n+1)}}>Reintentar</button></>:<p>Calculando entrega…</p>}
- </div></div><div className="envio-resumen"><div><span>Subtotal de productos</span><strong>{moneda(total)}</strong></div><div><span>Envío</span><strong>{valida?moneda(q.precio):'Pendiente'}</strong></div></div><div className="carrito-total"><strong>{valida?'Total de la compra':'Subtotal de productos'}</strong><strong>{moneda(total+(valida?Number(q.precio):0))}</strong></div><p className="carrito-nota">
+ </div></div><div className="envio-resumen"><div><span>Subtotal de productos</span><strong>{moneda(total)}</strong></div><div><span>Envío</span><strong>{valida?moneda(q.precio):'Pendiente'}</strong></div></div><p className="carrito-nota">
     Podés realizar tu compra las 24 horas.
     Coordinaremos la entrega o el retiro de tu pedido
     una vez confirmado el pedido.
     No se realizará ningún cobro por ahora.
 </p></>}
- {error&&<p className="error" role="alert">{error}</p>}
- <div className="carrito-botones">{!!items.length&&<button type="button" className="carrito-confirmar" disabled={ocupado||busy||!valida} onClick={()=>{if(Date.parse(q.vence)<=Date.now()){setAhora(Date.now());return}onComprar(q.id)}}>{ocupado?'Registrando pedido...':'Confirmar compra'}</button>}<button type="button" className="carrito-seguir" disabled={ocupado} onClick={onCerrar}>Seguir comprando</button></div>
- </section></div>
+ </Modal>
 }

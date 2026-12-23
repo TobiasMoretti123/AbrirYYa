@@ -1,4 +1,5 @@
-import VistaImagen from '../components/VistaImagen'
+import Modal, { AccionesModal } from '../components/Modal'
+import ImagenModal from '../components/ImagenModal'
 
 import { useEffect, useState } from 'react'
 import {
@@ -6,7 +7,6 @@ import {
   guardarProductoCompleto,
   desactivarProducto,
   subirImagen,
-  imagenUrl,
   moneda
 } from '../services/productoService'
 
@@ -54,6 +54,7 @@ export default function GestionProductos() {
   const [busqueda, setBusqueda] = useState('')
   const [form, setForm] = useState(null)
   const [eliminar, setEliminar] = useState(null)
+  const [imagenCorte, setImagenCorte] = useState('')
 
   const [error, setError] = useState('')
   const [mensaje, setMensaje] = useState('')
@@ -82,6 +83,7 @@ export default function GestionProductos() {
     setError('')
     setMensaje('')
     setEliminar(null)
+    setImagenCorte('')
     setForm(formularioVacio())
   }
 
@@ -109,6 +111,7 @@ export default function GestionProductos() {
     setMensaje('')
     setEliminar(null)
 
+    setImagenCorte(cortes[0]?.corte ?? '')
     setForm({
       ...formularioVacio(),
       id: vegetal.id,
@@ -187,6 +190,7 @@ export default function GestionProductos() {
 
   async function handleGuardar(e) {
     e.preventDefault()
+    if (cargando) return
 
     setError('')
     setMensaje('')
@@ -270,6 +274,7 @@ export default function GestionProductos() {
   }
 
   async function confirmarEliminar() {
+    if (!eliminar || cargando) return
     setCargando(true)
     setError('')
     setMensaje('')
@@ -291,6 +296,9 @@ export default function GestionProductos() {
     }
   }
 
+  const cerrar = () => { if (!cargando) { setForm(null); setEliminar(null); setError('') } }
+  const corteImagen = form?.cortes.includes(imagenCorte) ? imagenCorte : form?.cortes[0]
+
   const vegetales = (data?.vegetales || []).filter(v => v.categoria !== "mix").filter(v =>
     v.nombre.toLowerCase().includes(
       busqueda.trim().toLowerCase()
@@ -306,7 +314,7 @@ export default function GestionProductos() {
         Administrá los vegetales disponibles en tu tienda.
       </p>
 
-      {error && (
+      {error && !form && !eliminar && (
         <p className="error" role="alert">
           {error}
         </p>
@@ -451,254 +459,53 @@ export default function GestionProductos() {
         </div>
       )}
 
-      {form && (
-        <div className="producto-modal-fondo">
-
-          <form
-            className="producto-modal"
-            onSubmit={handleGuardar}
-            noValidate
-          >
-
-            <h2>
-              {form.id
-                ? 'Modificar producto'
-                : 'Nuevo producto'}
-            </h2>
-
-            <fieldset disabled={cargando}>
-
-              <label htmlFor="producto-nombre">
-                Nombre del vegetal
-              </label>
-
-              <input
-                id="producto-nombre"
-                value={form.nombre}
-                maxLength={80}
-                placeholder="Ejemplo: Cebolla"
-                onChange={e =>
-                  cambiar('nombre', e.target.value)
-                }
-              />
-
-              <hr />
-
-              <h3>Cortes disponibles</h3>
-
-              <p className="producto-ayuda">
-                Seleccioná los cortes que ofrecés.
-              </p>
-
-              <div className="producto-cortes-grid">
-
-                {[...new Set([
-                  ...CORTES,
-                  ...form.cortes,
-                  ...Object.keys(form.imagenes)
-                ])].map(corte => (
-
-                  <label
-                    className="producto-checkbox"
-                    key={corte}
-                  >
-                    <input
-                      type="checkbox"
-                      checked={form.cortes.includes(corte)}
-                      onChange={() => cambiarCorte(corte)}
-                    />
-
-                    {corte}
-                  </label>
-
+      {form && <Modal titulo={form.id ? 'Modificar producto' : 'Nuevo producto'}
+        size="producto" busy={cargando} onClose={cerrar} onSubmit={handleGuardar} noValidate
+        error={error} footer={<AccionesModal onClose={cerrar} busy={cargando} texto="Guardar producto"/>}>
+        <fieldset disabled={cargando} className="modal-producto-grid">
+          <div className="modal-columna">
+            <label>Nombre del vegetal<input id="producto-nombre" value={form.nombre} maxLength={80} placeholder="Ejemplo: Cebolla" onChange={e => cambiar('nombre', e.target.value)}/></label>
+            <div className="modal-bloque">
+              <h3>Cortes disponibles <small>{form.cortes.length} seleccionados</small></h3>
+              <div className="modal-cortes-grid">
+                {[...new Set([...CORTES, ...form.cortes, ...Object.keys(form.imagenes)])].map(corte => (
+                  <label className="modal-check" key={corte}><input type="checkbox" checked={form.cortes.includes(corte)} onChange={() => cambiarCorte(corte)}/>{corte}</label>
                 ))}
-
               </div>
-
-              <hr />
-
-              <h3>Precios por peso</h3>
-
-              <p className="producto-ayuda">
-                Los precios se aplican a todos los cortes.
-              </p>
-
-              <div className="producto-precios-grid">
-
-                {PESOS.map(peso => (
-
-                  <label key={peso}>
-
-                    {peso === 1000
-                      ? '1 kilogramo'
-                      : `${peso} gramos`}
-
-                    <input
-                      type="number"
-                      min="0.01"
-                      step="0.01"
-                      placeholder="Precio en pesos"
-                      value={form.precios[peso]}
-                      onChange={e =>
-                        cambiarPrecio(peso, e.target.value)
-                      }
-                    />
-
-                  </label>
-
-                ))}
-
-              </div>
-
-              <hr />
-
-              <h3>Imágenes por corte</h3>
-
-              {!form.cortes.length && (
-                <p className="producto-ayuda">
-                  Seleccioná un corte para cargar su imagen.
-                </p>
-              )}
-
-              {form.cortes.map(corte => (
-
-                <div
-                  className="producto-imagen-fila"
-                  key={corte}
-                >
-
-                  <VistaImagen archivo={form.archivos[corte]} ruta={form.imagenes[corte]} alt={corte} />
-
-                  <div className="producto-imagen-datos">
-
-                    <strong>{corte}</strong>
-                    {(form.archivos[corte] || form.imagenes[corte]) && <button type="button" className="producto-eliminar" disabled={cargando} onClick={() => setForm(a => ({...a, imagenes:{...a.imagenes,[corte]:null}, archivos:{...a.archivos,[corte]:null}}))}>Quitar imagen</button>}
-
-                    <input
-                      type="file"
-                      aria-label={`Imagen de ${corte}`}
-                      accept="image/jpeg,image/png,image/webp"
-                      onChange={e =>
-                        seleccionarImagen(
-                          corte,
-                          e.target.files[0]
-                        )
-                      }
-                    />
-
-                    {form.archivos[corte] && (
-                      <small>
-                        Nueva imagen seleccionada:
-                        {' '}
-                        {form.archivos[corte].name}
-                      </small>
-                    )}
-
-                  </div>
-
-                </div>
-
-              ))}
-
-              <hr />
-
-              <label className="producto-checkbox">
-
-                <input
-                  type="checkbox"
-                  checked={form.activo}
-                  onChange={e =>
-                    cambiar('activo', e.target.checked)
-                  }
-                />
-
-                Disponible para la venta
-
-              </label>
-
-              {error && (
-                <p className="error" role="alert">
-                  {error}
-                </p>
-              )}
-
-              <div className="producto-modal-acciones">
-
-                <button
-                  type="button"
-                  className="producto-cancelar"
-                  onClick={() => {
-                    setForm(null)
-                    setError('')
-                  }}
-                >
-                  Cancelar
-                </button>
-
-                <button type="submit">
-                  Guardar producto
-                </button>
-
-              </div>
-
-            </fieldset>
-
-            {cargando && (
-              <p role="status">
-                Guardando producto...
-              </p>
-            )}
-
-          </form>
-
-        </div>
-      )}
-
-      {eliminar && (
-        <div className="producto-modal-fondo">
-
-          <div className="producto-modal producto-modal-chico">
-
-            <h2>Eliminar producto</h2>
-
-            <p>
-              ¿Querés retirar <strong>{eliminar.nombre}</strong>
-              {' '}del catálogo?
-            </p>
-
-            <p className="producto-ayuda">
-              Podrás volver a activarlo desde la opción Modificar.
-            </p>
-
-            {error && (
-              <p className="error" role="alert">{error}</p>
-            )}
-
-            <div className="producto-modal-acciones">
-
-              <button
-                className="producto-cancelar"
-                disabled={cargando}
-                onClick={() => setEliminar(null)}
-              >
-                Cancelar
-              </button>
-
-              <button
-                className="producto-eliminar"
-                disabled={cargando}
-                onClick={confirmarEliminar}
-              >
-                {cargando ? 'Eliminando...' : 'Eliminar'}
-              </button>
-
             </div>
-
+            <div className="modal-bloque">
+              <h3>Precios por peso</h3>
+              <div className="modal-pesos-grid">
+                {PESOS.map(peso => <label key={peso}>{peso === 1000 ? '1 kg' : `${peso} g`}
+                  <input type="number" min="0.01" step="0.01" placeholder="$" value={form.precios[peso]} onChange={e => cambiarPrecio(peso, e.target.value)}/>
+                </label>)}
+              </div>
+              <small>Los mismos precios se aplican a todos los cortes.</small>
+            </div>
+            <label className="modal-check"><input type="checkbox" checked={form.activo} onChange={e => cambiar('activo', e.target.checked)}/> Disponible para la venta</label>
           </div>
+          <div className="modal-columna modal-columna-imagen">
+            <h3>Imágenes por corte</h3>
+            {corteImagen ? <>
+              <label>Corte
+                <select value={corteImagen} onChange={e => setImagenCorte(e.target.value)}>
+                  {form.cortes.map(corte => <option key={corte} value={corte}>{corte}{form.archivos[corte] || form.imagenes[corte] ? ' · con imagen' : ''}</option>)}
+                </select>
+              </label>
+              <ImagenModal key={corteImagen} archivo={form.archivos[corteImagen]} ruta={form.imagenes[corteImagen]} alt={corteImagen}
+                onFile={archivo => seleccionarImagen(corteImagen, archivo)}
+                onRemove={() => setForm(a => ({...a, imagenes:{...a.imagenes,[corteImagen]:null}, archivos:{...a.archivos,[corteImagen]:null}}))}/>
+              <small>{form.cortes.filter(c => form.archivos[c] || form.imagenes[c]).length} de {form.cortes.length} cortes con imagen. Elegí otro corte para editar su foto.</small>
+            </> : <p className="modal-vacio">Seleccioná un corte para cargar su imagen.</p>}
+          </div>
+        </fieldset>
+      </Modal>}
 
-        </div>
-      )}
-
+      {eliminar && <Modal titulo="Eliminar producto" size="chico" busy={cargando} onClose={cerrar} error={error} alert
+        footer={<AccionesModal onClose={cerrar} busy={cargando} peligro texto="Eliminar" textoBusy="Eliminando…" onConfirm={confirmarEliminar}/>}>
+        <p>¿Querés retirar <strong>{eliminar.nombre}</strong> del catálogo?</p>
+        <p>Podrás volver a activarlo desde la opción Modificar.</p>
+      </Modal>}
     </main>
   )
 }

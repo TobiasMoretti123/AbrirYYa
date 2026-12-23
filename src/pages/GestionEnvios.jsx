@@ -1,5 +1,6 @@
 import {useEffect,useState} from 'react'
 import ConfigEnvios from './ConfigEnvios'
+import Modal, { AccionesModal } from '../components/Modal'
 import {cargarPedidos,cargarMisPedidos,cambiarEstadoPedido,ocultarPedidoCancelado,guardarResena} from '../services/pedidoService'
 import {moneda} from '../services/productoService'
 const numeroPedido=p=>p.numero_pedido==null?'Sin número':`#${String(p.numero_pedido).padStart(6,'0')}`
@@ -12,11 +13,11 @@ export default function GestionEnvios({clienteId=null}) {
  const [seccion, setSeccion] = useState('pedidos')
  const [configOcupada, setConfigOcupada] = useState(false)
  const [configModificada, setConfigModificada] = useState(false)
+ const [confirmarSalida, setConfirmarSalida] = useState(null)
 
  function cambiarSeccion(destino) {
    if (seccion === destino || configOcupada) return
-   if (seccion === 'configuracion' && configModificada &&
-       !window.confirm('Hay cambios sin guardar. ¿Querés volver a los pedidos sin guardarlos?')) return
+   if (seccion === 'configuracion' && configModificada) { setConfirmarSalida(destino); return }
    setConfigModificada(false)
    setSeccion(destino)
  }
@@ -32,6 +33,11 @@ export default function GestionEnvios({clienteId=null}) {
    {verConfiguracion
      ? <ConfigEnvios onBusyChange={setConfigOcupada} onDirtyChange={setConfigModificada}/>
      : <ListadoPedidos clienteId={clienteId}/>}
+   {confirmarSalida && <Modal titulo="Cambios sin guardar" size="chico" onClose={()=>setConfirmarSalida(null)} alert
+     footer={<AccionesModal onClose={()=>setConfirmarSalida(null)} cancelar="Seguir editando" texto="Salir sin guardar" peligro
+       onConfirm={()=>{setConfigModificada(false);setSeccion(confirmarSalida);setConfirmarSalida(null)}}/>}>
+     <p>¿Querés volver a los pedidos sin guardar los cambios de configuración?</p>
+   </Modal>}
  </main>
 }
 
@@ -49,8 +55,16 @@ function ListadoPedidos({clienteId=null}){
  {admin&&<div className="envios-resumen">{estadosVisibles.map(e=><button key={e} className={filtro===e?'seleccionado':''} onClick={()=>F(filtro===e?'Todos':e)}>{e}<strong>{pedidos.filter(p=>p.estado===e).length}</strong></button>)}</div>}
  <div className="envios-filtros">{admin&&<input aria-label="Buscar pedido" placeholder="Buscar cliente o número de pedido…" value={buscar} onChange={e=>B(e.target.value)}/>}<select aria-label="Filtrar estado" value={filtro} onChange={e=>F(e.target.value)}>{['Todos',...estadosVisibles].map(e=><option key={e}>{e}</option>)}</select><button disabled={cargando||ocupado} onClick={cargar}>Actualizar pedidos</button></div>
  {error&&<p className="error" role="alert">{error}</p>}{cargando?<p>Cargando pedidos…</p>:!visibles.length?<p>No hay pedidos para mostrar.</p>:!admin?<div className="mis-pedidos-lista">{visibles.map(p=><PedidoCliente key={p.id} p={p} D={D} ocupado={ocupado} onResena={(id,estrellas,comentario)=>S(a=>a.map(x=>x.id===id?{...x,resena_estrellas:estrellas,resena_comentario:comentario}:x))}/>)}</div>:<div className="producto-tabla-contenedor"><table className="producto-tabla"><thead><tr><th>Pedido / fecha</th>{admin&&<th>Cliente</th>}<th>Total</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>{visibles.map(p=><Fila key={p.id} {...{p,admin,abierto,A,K:elegir,D,ocupado}}/>)}</tbody></table></div>}
- {cambio&&<section className="envios-confirmacion" role="alertdialog" aria-label="Confirmar cambio de estado"><h2>Confirmar cambio</h2><p>¿Cambiar de {cambio.anterior} a {cambio.estado}? {cambio.estado==='Cancelado'?'El pedido figurará como cancelado.':cambio.estado==='Entregado'?'El cliente podrá calificar su compra.':''}</p>{cambio.estado==='Cancelado'&&<><label htmlFor="motivo-cancelacion">Motivo de cancelación (obligatorio)</label><textarea id="motivo-cancelacion" value={motivo} maxLength={500} rows={4} disabled={ocupado} onChange={e=>M(e.target.value)} placeholder="Explicá el motivo al cliente…"/><small>{motivo.length}/500</small></>}<button disabled={ocupado||(cambio.estado==='Cancelado'&&!motivo.trim())} onClick={guardar}>{ocupado?'Guardando…':'Confirmar'}</button> <button disabled={ocupado} onClick={()=>K(null)}>Volver</button></section>}
- {borrar&&<section className="envios-confirmacion" role="alertdialog" aria-label="Eliminar pedido"><h2>¿Eliminar pedido {numeroPedido(borrar)}?</h2><p>Dejará de aparecer en tu lista. La otra parte conservará su historial.</p><button className="pedido-eliminar" disabled={ocupado} onClick={eliminar}>{ocupado?'Eliminando…':'Sí, eliminar'}</button> <button disabled={ocupado} onClick={()=>D(null)}>Conservar pedido</button></section>}
+ {cambio&&<Modal titulo="Confirmar cambio de estado" size="chico" busy={ocupado} onClose={()=>K(null)} alert
+    footer={<AccionesModal onClose={()=>K(null)} busy={ocupado} texto="Confirmar" peligro={cambio.estado==='Cancelado'} disabled={cambio.estado==='Cancelado'&&!motivo.trim()} onConfirm={guardar}/>}>
+   <p>¿Cambiar de <strong>{cambio.anterior}</strong> a <strong>{cambio.estado}</strong>?</p>
+   {cambio.estado==='Cancelado'&&<label>Motivo de cancelación (obligatorio)<textarea value={motivo} maxLength={500} rows={3} disabled={ocupado} onChange={e=>M(e.target.value)} placeholder="Explicá el motivo al cliente…"/><small>{motivo.length}/500</small></label>}
+   {cambio.estado==='Entregado'&&<p>El cliente podrá calificar su compra.</p>}
+ </Modal>}
+ {borrar&&<Modal titulo={`Eliminar pedido ${numeroPedido(borrar)}`} size="chico" busy={ocupado} onClose={()=>D(null)} alert
+    footer={<AccionesModal onClose={()=>D(null)} busy={ocupado} texto="Sí, eliminar" cancelar="Conservar pedido" textoBusy="Eliminando…" peligro onConfirm={eliminar}/>}>
+   <p>Dejará de aparecer en tu lista. La otra parte conservará su historial.</p>
+ </Modal>}
  </>
 }
 import {Fragment} from 'react'

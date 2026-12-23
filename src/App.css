@@ -866,3 +866,226 @@
   .envio-politica-fila strong { text-align: left; }
   .envio-config-acciones > button { flex: 1 1 100%; }
 }
+
+/* Modal compartido: un encabezado, un cuerpo flexible y acciones fijas. */
+#root .app-modal,
+.app-modal {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(640px, calc(100% - 28px));
+  max-width: none;
+  max-height: calc(100vh - 28px);
+  max-height: calc(100dvh - 28px);
+  box-sizing: border-box;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid #d6ddbf;
+  border-radius: 18px;
+  color: #344c29;
+  background: #fffdf7;
+  box-shadow: 0 18px 60px #26351d40;
+}
+#root .app-modal--producto { width: min(1000px, calc(100% - 28px)); }
+#root .app-modal--ancho { width: min(820px, calc(100% - 28px)); }
+#root .app-modal--chico { width: min(480px, calc(100% - 28px)); }
+#root .app-modal--carrito { width: min(720px, calc(100% - 28px)); }
+.app-modal::backdrop { background: #1e2b1bd1; }
+.app-modal:not([open]) { display: none; }
+.app-modal[open] { display: flex; }
+.app-modal-layout {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 0;
+  max-height: calc(100vh - 30px);
+  max-height: calc(100dvh - 30px);
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+#root .app-modal-header {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 22px;
+  border-bottom: 1px solid #e0e5d3;
+  background: #f2f5e9;
+}
+#root .app-modal-header h2 {
+  margin: 0;
+  font-weight: 700;
+  font-size: clamp(19px, 2.4vw, 23px);
+  line-height: 1.2;
+  color: #3e542b;
+}
+#root .app-modal-header h2:focus { outline: none; }
+#root .app-modal .app-modal-close {
+  flex: 0 0 38px;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  min-width: 38px;
+  height: 38px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid #cbd4b6;
+  border-radius: 9px;
+  background: #fffdf7;
+  color: #3e542b;
+  cursor: pointer;
+}
+#root .app-modal .app-modal-close:hover:not(:disabled) { background: #e5edda; }
+#root .app-modal-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  padding: 18px 22px;
+}
+#root .app-modal-body > :first-child { margin-top: 0; }
+#root .app-modal-body > :last-child { margin-bottom: 0; }
+#root .app-modal h3 {
+  margin: 0 0 9px;
+  font-size: 16px;
+  color: #3e542b;
+  line-height: 1.3;
+}
+#root .app-modal h3 small { font-size: 12px; font-weight: 500; margin-left: 6px; }
+#root .app-modal p { line-height: 1.5; }
+#root .app-modal small { color: #687058; font-size: 12px; line-height: 1.4; }
+#root .app-modal fieldset { padding: 0; margin: 0; border: 0; min-width: 0; }
+#root .app-modal label {
+  display: grid;
+  gap: 5px;
+  font-size: 13px;
+  font-weight: 650;
+  min-width: 0;
+  color: #3e542b;
+}
+#root .app-modal :is(input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea) {
+  width: 100%;
+  min-width: 0;
+  min-height: 39px;
+  font-size: 14px;
+  padding: 8px 10px;
+  margin: 0;
+  box-sizing: border-box;
+  border: 1px solid #cbd4b6;
+  border-radius: 8px;
+  background: white;
+  color: #344c29;
+}
+#root .app-modal .password-container input { padding-right: 44px; }
+#root .app-modal textarea { resize: vertical; min-height: 66px; }
+#root .app-modal .modal-check {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  line-height: 1.25;
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+#root .app-modal input[type=checkbox] { width: 17px; height: 17px; margin: 0; accent-color: #3e542b; flex: 0 0 17px; }
+#root .app-modal-footer {
+  flex: 0 0 auto;
+  padding: 12px 22px;
+  border-top: 1px solid #e0e5d3;
+  background: #fffdf7;
+}
+#root .app-modal-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 9px; }
+#root .app-modal :is(.modal-btn-primario,.modal-btn-secundario,.modal-btn-peligro,.modal-btn-quitar) {
+  width: auto;
+  margin: 0;
+  min-height: 40px;
+  padding: 9px 15px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 650;
+  border: 1px solid #ccd5bb;
+  border-radius: 8px;
+  color: #3e542b;
+  background: #fffdf7;
+  cursor: pointer;
+}
+#root .app-modal .modal-btn-primario { color: #fff; background: #3e542b; border-color: #3e542b; }
+#root .app-modal .modal-btn-peligro { color: #fff; background: #aa3e32; border-color: #aa3e32; }
+#root .app-modal .modal-btn-quitar { color: #a33c30; border-color: #eac9c3; }
+#root .app-modal button:disabled { opacity: .55; cursor: not-allowed; }
+#root .app-modal :is(button,input,textarea,select):focus-visible { outline: 2px solid #8b9b57; outline-offset: 2px; }
+#root .app-modal .app-modal-error {
+  font-size: 13px;
+  margin: 0 0 9px;
+  padding: 8px 11px;
+  color: #a33c30;
+  background: #fcebe8;
+  border: 1px solid #eac9c3;
+  border-radius: 8px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.modal-producto-grid, .modal-mix-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.modal-columna { display: grid; gap: 12px; min-width: 0; }
+.modal-columna-imagen { padding: 12px 15px; border: 1px solid #dce2ce; border-radius: 12px; background: #f6f7ef; }
+.modal-columna-imagen h3 { margin-bottom: 0 !important; }
+.modal-bloque { display: grid; gap: 7px; padding-top: 10px; border-top: 1px solid #e0e5d3; }
+#root .modal-bloque h3 { margin: 0 0 3px; }
+.modal-cortes-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 9px 12px; }
+.modal-pesos-grid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 9px; }
+.modal-pesos-tres { grid-template-columns: repeat(3,minmax(0,1fr)); }
+.modal-dos-columnas, .modal-user-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px 16px; }
+.modal-tres-columnas { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 14px; }
+#root .app-modal .modal-user-grid { margin: 0; }
+#root .modal-user-grid .requisitos-password { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 3px 8px; margin-top: 6px; }
+#root .modal-user-grid .requisitos-password p { font-size: 11px; line-height: 1.25; margin: 0; }
+#root .modal-user-grid .telefono-grupo { display: flex; gap: 5px; align-items: center; flex-wrap: nowrap; }
+#root .modal-user-grid .telefono-grupo input:nth-child(2) { flex: 0 1 90px; width: 90px; }
+#root .modal-user-grid .telefono-grupo input:last-child { flex: 1 1 100px; width: 100px; }
+#root .modal-user-grid .abm-password { display: grid; gap: 4px; align-content: start; }
+.modal-imagen { display: grid; gap: 9px; min-width: 0; text-align: center; }
+.modal-imagen-preview { display: grid; place-items: center; background: #e9eddf; border: 1px solid #dde3d1; border-radius: 10px; overflow: hidden; height: clamp(112px, 22vh, 185px); }
+#root .app-modal .modal-imagen-preview :is(img,.producto-imagen-vacia) { display: flex; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; border: 0; object-fit: contain; border-radius: 0; align-items: center; justify-content: center; }
+#root .app-modal .modal-file { position: relative; display: flex; align-items: center; justify-content: center; min-height: 39px; padding: 7px 12px; border-radius: 8px; background: #3e542b; color: #fff; cursor: pointer; }
+.modal-file input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.modal-file:focus-within { outline: 2px solid #8b9b57; outline-offset: 2px; }
+.modal-nombre-archivo { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.modal-resumen { display: flex; flex-direction: column; gap: 4px; background: #edf2e2; padding: 12px; border-radius: 8px; }
+.modal-vacio { color: #687058; font-size: 14px; }
+#root .app-modal .modal-carrito-total { width: 100%; padding: 0 0 5px; margin: 0; border: 0; justify-content: space-between; }
+#root .app-modal.carrito-modal .app-modal-actions { justify-content: stretch; }
+#root .app-modal.carrito-modal .app-modal-actions > button { flex: 1; }
+@media (min-width: 761px) and (max-height: 690px) {
+  #root .app-modal-header { padding: 10px 18px; }
+  #root .app-modal-body { padding: 12px 18px; }
+  #root .app-modal-footer { padding: 9px 18px; }
+  .modal-columna { gap: 8px; }
+  .modal-cortes-grid { gap: 6px 10px; }
+  .modal-bloque { padding-top: 7px; gap: 5px; }
+  .modal-imagen-preview { height: 120px; }
+}
+@media (max-width: 760px) {
+  .modal-producto-grid, .modal-mix-grid { grid-template-columns: 1fr; gap: 14px; }
+  .modal-user-grid { grid-template-columns: 1fr; gap: 12px; }
+  .modal-tres-columnas { grid-template-columns: 1fr; }
+  #root .app-modal-header, #root .app-modal-body, #root .app-modal-footer { padding: 12px 14px; }
+  #root .app-modal-header h2 { font-size: 19px; }
+  .modal-pesos-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .modal-pesos-tres { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .modal-imagen-preview { height: 150px; }
+}
+@media (max-width: 420px) {
+  #root .app-modal, #root .app-modal--producto, #root .app-modal--ancho, #root .app-modal--chico, #root .app-modal--carrito { width: calc(100% - 14px); }
+  .modal-cortes-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .modal-dos-columnas { grid-template-columns: 1fr; }
+  #root .app-modal-actions > button { flex: 1; }
+}

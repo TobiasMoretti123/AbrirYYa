@@ -1,3 +1,4 @@
+import Modal, { AccionesModal } from '../components/Modal'
 import { useEffect, useState } from 'react'
 import MapaUbicacion from '../components/MapaUbicacion'
 import { supabase } from '../services/supabase'
@@ -13,6 +14,7 @@ export default function ConfigEnvios({ onBusyChange, onDirtyChange }) {
   const [mensaje, setMensaje] = useState('')
   const [error, setError] = useState('')
   const [verMapa, setVerMapa] = useState(false)
+  const [confirmarRecarga, setConfirmarRecarga] = useState(false)
 
   useEffect(() => {
     let activo = true
@@ -147,9 +149,13 @@ export default function ConfigEnvios({ onBusyChange, onDirtyChange }) {
       {error && <p className="error" role="alert">{error}</p>}
       {mensaje && <p className="envio-aviso" role="status">{mensaje}</p>}
       <div className="envio-config-acciones">
-        <button type="button" disabled={guardando} onClick={() => { if (window.confirm('¿Volver a cargar los valores guardados?')) { setConfig(null); setVerMapa(false); setMensaje(''); reintentar(n => n + 1) } }}>Recargar valores</button>
+        <button type="button" disabled={guardando} onClick={() => setConfirmarRecarga(true)}>Recargar valores</button>
         <button type="submit" className="envio-guardar" disabled={guardando}>{guardando ? 'Guardando…' : 'Guardar configuración'}</button>
       </div>
     </form>
+    {confirmarRecarga && <Modal titulo="Recargar configuración" size="chico" onClose={()=>setConfirmarRecarga(false)} alert
+      footer={<AccionesModal onClose={()=>setConfirmarRecarga(false)} texto="Recargar valores" onConfirm={()=>{setConfirmarRecarga(false);setConfig(null);setVerMapa(false);setMensaje('');reintentar(n=>n+1)}}/>}>
+      <p>Se descartarán los cambios sin guardar. ¿Volver a cargar los valores guardados?</p>
+    </Modal>}
   </section>
 }
