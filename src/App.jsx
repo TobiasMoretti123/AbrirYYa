@@ -179,7 +179,7 @@ function App() {
     envios: <GestionEnvios key="admin" />,
     pedidos: usuarioActual.esAdministrador ? null : <GestionEnvios key={usuarioActual.id} clienteId={usuarioActual.id} />,
     'gestion-productos': <GestionProductos />,
-    productos: <Productos key={usuarioActual.id} onAgregar={usuarioActual.esAdministrador ? undefined : agregarProducto} carrito={carrito} onCarrito={usuarioActual.esAdministrador ? undefined : ()=>setCarritoAbierto(true)} ocupado={comprando} />,
+    productos: <Productos key={usuarioActual.id} onAgregar={usuarioActual.esAdministrador ? undefined : agregarProducto} carrito={carrito} ocupado={comprando} />,
     'gestion-ofertas': <GestionComercial key="ofertas" modo="ofertas" />,
     precios: <GestionComercial key="precios" modo="precios" />,
     estadisticas: <Estadisticas />,

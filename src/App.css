@@ -1269,8 +1269,6 @@
 .tienda-titulo { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px; flex-shrink:0; }
 .tienda-titulo h1 { margin:0 0 3px; font-size:clamp(26px,3vw,35px); }
 .tienda-titulo p { margin:0; font-size:14px; color:#687058; }
-.tienda-pagina .tienda-ver-carrito { display:flex; gap:7px; align-items:center; flex-wrap:wrap; margin:0; background:#3e542b; color:#fff; border:1px solid #3e542b; font-weight:650; padding:10px 14px; font-size:13px; }
-.tienda-ver-carrito strong { border-left:1px solid #ffffff65; padding-left:8px; }
 .tienda-barra { display:flex; flex-wrap:wrap; align-items:center; gap:10px; padding:10px; margin-bottom:12px; border:1px solid #dce2ce; background:#fffdf7; border-radius:12px; flex:0 0 auto; }
 .tienda-barra .tienda-busqueda { flex:1 1 200px; min-width:0; margin:0; }
 .tienda-barra input { width:100%; min-height:38px; padding:9px 11px; border:1px solid #cbd3b9; font-size:14px; }
@@ -1436,14 +1434,7 @@
 .cliente-pedidos-pagina .mis-pedido-total strong:last-child { font-size:19px; }
 .mis-pedido-acciones { display:flex; justify-content:flex-end; align-items:center; flex-wrap:wrap; gap:5px; }
 .cliente-pedidos-pagina .mis-pedido-acciones button { width:auto; min-height:34px; margin:0; padding:6px 9px; font-size:12px; gap:6px; }
-.cliente-pedidos-pagina .mis-pedido-acciones .mis-pedido-detalle:not(.mis-pedido-resena) { background:#3e542b; color:white; border-color:#3e542b; }
-.cliente-pedidos-pagina .mis-pedido-acciones .mis-pedido-resena { background:#f5f1e4; color:#405532; }
-.cliente-pedidos-pagina .mis-pedido-acciones .mis-pedido-resena span { color:#a66f0b; }
-#root .pedido-resena-modal .pedido-resena { border:0; box-shadow:none; padding:0; margin:0; }
-#root .pedido-resena-modal .resena-estrellas button { background:transparent; border:0; color:#a66f0b; min-width:34px; padding:4px; }
-#root .pedido-resena-modal .resena-estrellas button:hover { background:#f4e6c9; }
-#root .pedido-resena-modal .pedido-resena label { text-align:left; }
-#root .pedido-resena-modal .pedido-resena small { display:block; text-align:right; }
+.cliente-pedidos-pagina .mis-pedido-acciones .mis-pedido-detalle { background:#3e542b; color:white; border-color:#3e542b; }
 @media(min-width:761px) and (min-height:620px) {
   #root:has(> .cliente-pedidos-pagina) { display:flex; flex-direction:column; height:100dvh; }
   #root:has(> .cliente-pedidos-pagina) > :is(.navbar,.carrito-aviso) { flex-shrink:0; }
@@ -1458,3 +1449,17 @@
   .cliente-pedidos-pagina .admin-listado-scroll { max-height:53dvh; }
   .cliente-pedidos-pagina .mis-pedido-total strong:last-child { font-size:17px; }
 }
+
+/* Compra: el número es sólo una referencia dentro del detalle. */
+.pedido-referencia { display:block; color:#747b69; font-size:11px; margin-top:3px; }
+.mis-pedido-resena-hecha,.mis-pedido-resena-pendiente { font-size:11px; line-height:1.3; padding:4px 7px; border-radius:6px; }
+.mis-pedido-resena-hecha { color:#405532; background:#e9f0df; }
+.mis-pedido-resena-pendiente { color:#687058; }
+.pedido-resena-titulo { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; }
+#root .pedido-resena-titulo h3 { margin:0; }
+#root .pedido-detalle-resena .resena-estrellas button { background:transparent; border:0; color:#a66f0b; min-width:34px; padding:4px; }
+#root .pedido-detalle-resena .resena-estrellas button:hover { background:#f4e6c9; }
+#root .pedido-resena-edicion { margin:8px 0 0; }
+#root .pedido-resena-edicion label { display:block; text-align:left; margin-top:10px; }
+#root .pedido-resena-edicion small { display:block; text-align:right; }
+.pedido-resena-acciones { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px; margin-top:8px; }

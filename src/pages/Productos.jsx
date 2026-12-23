@@ -5,7 +5,7 @@ import { cargarCatalogo, imagenUrl, moneda, precioVigente } from '../services/pr
 import { mensajeError } from '../utils/mensajesError'
 import {
   agruparTienda, filtrarTienda, ordenarVariantes, varianteInicial, varianteAlCambiarCorte,
-  cantidadValida, importeCantidad, subtotalCarrito, cantidadRestanteCarrito, MAX_CANTIDAD
+  cantidadValida, importeCantidad, cantidadRestanteCarrito, MAX_CANTIDAD
 } from '../utils/tienda'
 
 function FotoProducto({ ruta, nombre, referencia }) {
@@ -97,7 +97,7 @@ export function ProductoCard({ vegetal, variantes, onAgregar, carrito = [], pref
   </article>
 }
 
-export default function Productos({ onAgregar, carrito = [], onCarrito, ocupado = false }) {
+export default function Productos({ onAgregar, carrito = [], ocupado = false }) {
   const [data,setData] = useState(null)
   const [error,setError] = useState('')
   const [busqueda,setBusqueda] = useState('')
@@ -113,10 +113,8 @@ export default function Productos({ onAgregar, carrito = [], onCarrito, ocupado 
   useEffect(()=>{if(lista.current)lista.current.scrollTop=0},[busqueda,categoria])
   const grupos = useMemo(()=>agruparTienda(data,precioVigente),[data])
   const visibles = filtrarTienda(grupos,busqueda,categoria)
-  const cantidad = carrito.reduce((s,p)=>s+p.cantidad,0)
   return <main className="contenido gestion-catalogo tienda-pagina">
     <div className="tienda-titulo"><div><h1>{onAgregar ? 'Comprar' : 'Productos'}</h1><p>Vegetales y mezclas listas para cocinar.</p></div>
-      {onCarrito&&<button type="button" className="tienda-ver-carrito" onClick={onCarrito} disabled={ocupado}>Ver carrito · {cantidad} {cantidad===1?'unidad':'unidades'} {cantidad>0&&<strong>{moneda(subtotalCarrito(carrito))}</strong>}</button>}
     </div>
     <div className="tienda-barra">
       <label className="tienda-busqueda"><span className="tienda-sr">Buscar productos</span><input type="search" placeholder="Buscá un vegetal o mezcla…" value={busqueda} onChange={e=>setBusqueda(e.target.value)}/></label>
