@@ -48,7 +48,7 @@ export function filtrarTienda(grupos, busqueda, categoria = 'todos') {
     (categoria === 'todos' || (categoria === 'ofertas'
       ? variantes.some(x=>x.r.base>x.r.precio)
       : (v.categoria === 'mix' ? 'mix' : 'vegetal') === categoria)) &&
-    normalizarBusqueda([v.nombre,v.ingredientes,...variantes.map(x=>x.c.corte)].join(' ')).includes(texto)
+    normalizarBusqueda([v.nombre,v.ingredientes,v.categoria==='mix'?'Mezclas listas para cocinar mezcla':'',...variantes.map(x=>x.c.corte)].join(' ')).includes(texto)
   )
 }
 

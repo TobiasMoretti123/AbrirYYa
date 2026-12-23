@@ -94,7 +94,7 @@ function GestionOfertas() {
 
     <PanelListado etiqueta="Listado de ofertas" reiniciar={JSON.stringify([busqueda,estado,pesoFiltro])}
       controles={<>
-        <label className="admin-listado-busqueda">Buscar oferta<input type="search" placeholder="Nombre del vegetal o mix…" value={busqueda} onChange={e=>setBusqueda(e.target.value)}/></label>
+        <label className="admin-listado-busqueda">Buscar oferta<input type="search" placeholder="Nombre del vegetal o mezcla…" value={busqueda} onChange={e=>setBusqueda(e.target.value)}/></label>
         <label>Estado<select value={estado} onChange={e=>setEstado(e.target.value)}><option value="todos">Todas</option><option value="activa">Activas</option><option value="inactiva">Inactivas</option></select></label>
         <label>Peso<select value={pesoFiltro} onChange={e=>setPesoFiltro(e.target.value)}><option value="todos">Todos</option>{pesosFiltro.map(p=><option key={p} value={p}>{etiquetaPeso(p)}</option>)}{pesoFiltro!=='todos'&&!pesosFiltro.some(p=>String(p)===pesoFiltro)&&<option value={pesoFiltro}>{etiquetaPeso(pesoFiltro)}</option>}</select></label>
       </>}
@@ -115,7 +115,7 @@ function GestionOfertas() {
         <fieldset disabled={busy} className="modal-columna">
           {oferta.grupo ? <div className="modal-resumen"><strong>{oferta.grupo.nombre}</strong><span>{etiquetaPeso(oferta.grupo.peso)} · {oferta.grupo.activo?'Activa':'Inactiva'}</span></div> :
           <div className="modal-dos-columnas">
-            <label>Producto o mix<select required value={pid} onChange={e=>{P(e.target.value);PO('')}}><option value="">Elegí un producto</option>{opciones.map(v=><option key={v.id} value={v.id}>{v.nombre}</option>)}</select></label>
+            <label>Producto o mezcla<select required value={pid} onChange={e=>{P(e.target.value);PO('')}}><option value="">Elegí un producto</option>{opciones.map(v=><option key={v.id} value={v.id}>{v.nombre}</option>)}</select></label>
             <label>Peso<select required disabled={!pid} value={pesoOferta} onChange={e=>PO(e.target.value)}><option value="">Elegí un peso</option>{pesosOferta.map(p=><option key={p} value={p}>{etiquetaPeso(p)}</option>)}</select></label>
           </div>}
           <label>Descuento (%)<input type="number" min="0.01" max="99.99" step="0.01" required value={descuento} onChange={e=>S(e.target.value)}/></label>

@@ -13,7 +13,7 @@ function Menu({ usuario, pagina, onNavigate, onLogout, cantidadCarrito, onCarrit
     { id: 'estadisticas', texto: 'Estadísticas' },
   ]
   const enlacesTienda = [
-    { id: 'productos', texto: 'Productos' },
+    { id: 'productos', texto: usuario.esAdministrador ? 'Productos' : 'Comprar' },
     ...(!usuario.esAdministrador ? [{id:'pedidos',texto:'Mis pedidos'},{id:'perfil',texto:'Mi perfil'}] : []),
     { id: 'nosotros', texto: 'Sobre nosotros' },
   ]

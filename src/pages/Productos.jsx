@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import Modal from '../components/Modal'
 import { cargarCatalogo, imagenUrl, moneda, precioVigente } from '../services/productoService'
 import { mensajeError } from '../utils/mensajesError'
 import {
@@ -8,12 +9,20 @@ import {
 
 function FotoProducto({ ruta, nombre, referencia }) {
   const [fallo,setFallo] = useState(false)
-  return <div className="tienda-foto">
-    {ruta && !fallo
-      ? <img src={imagenUrl(ruta)} alt={nombre} loading="lazy" onError={()=>setFallo(true)}/>
-      : <div className="tienda-foto-vacia">Imagen próximamente</div>}
-    {referencia && ruta && !fallo && <small className="tienda-foto-referencia">Foto de referencia</small>}
-  </div>
+  const [ampliada,setAmpliada] = useState(false)
+  if (!ruta || fallo) return <div className="tienda-foto"><div className="tienda-foto-vacia">Imagen próximamente</div></div>
+  const src = imagenUrl(ruta)
+  return <>
+    <button type="button" className="tienda-foto tienda-foto-ampliable" aria-label={`Ver foto completa de ${nombre}`} aria-haspopup="dialog" title="Ver foto completa" onClick={()=>setAmpliada(true)}>
+      <img src={src} alt={nombre} loading="lazy" onError={()=>{setFallo(true);setAmpliada(false)}}/>
+      {referencia && <small className="tienda-foto-referencia">Foto de referencia</small>}
+    </button>
+    {ampliada && <Modal titulo={nombre} size="ancho" className="tienda-foto-modal" onClose={()=>setAmpliada(false)}
+      footer={<button type="button" className="modal-btn-primario" onClick={()=>setAmpliada(false)}>Cerrar</button>}>
+      <img src={src} alt={nombre} className="tienda-foto-completa"/>
+      {referencia && <p className="tienda-foto-nota">Foto de referencia de otro corte del mismo producto.</p>}
+    </Modal>}
+  </>
 }
 
 export function ProductoCard({ vegetal, variantes, onAgregar, carrito = [], preferirOferta = false, ocupado = false }) {
@@ -57,9 +66,9 @@ export function ProductoCard({ vegetal, variantes, onAgregar, carrito = [], pref
       {unidadesGuardadas>0 && <span className="tienda-en-carrito">{unidadesGuardadas} en carrito</span>}
     </div>
     <div className="tienda-card-contenido">
-      <div className="tienda-card-titulo"><h2>{vegetal.nombre}</h2>{mix&&<span className="tienda-tipo">Mix</span>}</div>
+      <div className="tienda-card-titulo"><h2>{vegetal.nombre}</h2>{mix&&<span className="tienda-tipo">Mezcla</span>}</div>
       <div className="tienda-presentacion">
-        {mix ? <details className="tienda-ingredientes"><summary>Ingredientes</summary><p>{vegetal.ingredientes || 'Mix de vegetales'}</p></details> :
+        {mix ? <details className="tienda-ingredientes"><summary>Ingredientes</summary><p>{vegetal.ingredientes || 'Mezcla de vegetales'}</p></details> :
           <label>Corte<select value={corte?.id ?? ''} disabled={ocupado || cortes.length<=1} onChange={e=>cambiarCorte(e.target.value)}>{cortes.map(c=><option key={c.id} value={c.id}>{c.corte}</option>)}</select></label>}
         <label>Peso<select value={String(seleccionado?.r.peso ?? '')} disabled={ocupado || presentaciones.length<=1} onChange={e=>{setPeso(e.target.value);setEdicion(null)}}>{presentaciones.map(v=><option key={v.p.id} value={v.r.peso}>{etiquetaPesoTienda(v.r.peso)}{v.r.base>v.r.precio?' · Oferta':''}</option>)}</select></label>
       </div>
@@ -100,15 +109,13 @@ export default function Productos({ onAgregar, carrito = [], onCarrito, ocupado 
   useEffect(()=>{if(lista.current)lista.current.scrollTop=0},[busqueda,categoria])
   const grupos = useMemo(()=>agruparTienda(data,precioVigente),[data])
   const visibles = filtrarTienda(grupos,busqueda,categoria)
-  const cantidad = carrito.reduce((s,p)=>s+p.cantidad,0)
   return <main className="contenido gestion-catalogo tienda-pagina">
-    <div className="tienda-titulo"><div><h1>Productos</h1><p>Vegetales y mixes listos para cocinar.</p></div>
-      {onCarrito&&<button type="button" className="tienda-ver-carrito" onClick={onCarrito} disabled={ocupado}>Ver carrito · {cantidad} {cantidad===1?'unidad':'unidades'} {cantidad>0&&<strong>{moneda(subtotalCarrito(carrito))}</strong>}</button>}
+    <div className="tienda-titulo"><div><h1>{onAgregar ? 'Comprar' : 'Productos'}</h1><p>Vegetales y mezclas listas para cocinar.</p></div>
     </div>
     <div className="tienda-barra">
-      <label className="tienda-busqueda"><span className="tienda-sr">Buscar productos</span><input type="search" placeholder="Buscá un vegetal o mix…" value={busqueda} onChange={e=>setBusqueda(e.target.value)}/></label>
+      <label className="tienda-busqueda"><span className="tienda-sr">Buscar productos</span><input type="search" placeholder="Buscá un vegetal o mezcla…" value={busqueda} onChange={e=>setBusqueda(e.target.value)}/></label>
       <div className="tienda-categorias" role="group" aria-label="Filtrar catálogo">
-        {[['todos','Todos'],['vegetal','Vegetales'],['mix','Mixes'],['ofertas','Ofertas']].map(([id,texto])=><button type="button" key={id} aria-pressed={categoria===id} onClick={()=>setCategoria(id)}>{texto}</button>)}
+        {[['todos','Todos'],['vegetal','Vegetales'],['mix','Mezclas listas para cocinar'],['ofertas','Ofertas']].map(([id,texto])=><button type="button" key={id} aria-pressed={categoria===id} onClick={()=>setCategoria(id)}>{texto}</button>)}
       </div>
       {data && <span className="tienda-conteo">{visibles.length} productos</span>}
     </div>

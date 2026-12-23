@@ -7,7 +7,7 @@ function Dashboard({ usuario, onNavigate }) {
         <span className="eyebrow">🌿 Vegetales listos para cocinar</span>
         <h1>¡Abrí y <em>cociná!</em></h1>
         <p>En "Abrir Y Ya" hacemos tu cocina más práctica con vegetales cortados y envasados al vacío. Menos tiempo preparando, más tiempo disfrutando.</p>
-        <div className="hero-actions"><button className="btn-verde" onClick={() => onNavigate('productos')}>Conocé nuestros productos <span aria-hidden="true">→</span></button><button className="btn-claro" onClick={() => onNavigate('nosotros')}>Nuestra historia</button></div>
+        <div className="hero-actions"><button className="btn-verde" onClick={() => onNavigate('productos')}>{usuario.esAdministrador ? 'Conocé nuestros productos' : 'Comprar'} <span aria-hidden="true">→</span></button><button className="btn-claro" onClick={() => onNavigate('nosotros')}>Nuestra historia</button></div>
         <p className="hero-saludo">¡Hola, {usuario.nombre}! Qué bueno verte por acá.</p>
       </div>
       <div className="hero-art" aria-label="Identidad de Abrir Y Ya y vegetales frescos">

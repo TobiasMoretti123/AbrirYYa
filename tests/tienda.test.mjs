@@ -74,3 +74,11 @@ test('descuento decimal redondea al centavo igual que PostgreSQL',()=>{
  assert.equal(precioConDescuento(100.05,10),90.05)
  assert.equal(precioConDescuento(1234.56,12.34),1082.22)
 })
+
+test('la categoría acepta su nombre comercial nuevo sin cambiar el valor mix',()=>{
+ const resultado=filtrarTienda(grupos,'mezclas listas para cocinar')
+ assert.deepEqual(resultado.map(g=>g.vegetal.id),['m'])
+ assert.equal(resultado[0].vegetal.categoria,'mix')
+ assert.equal(resultado[0].vegetal.nombre,'Mix Sopa')
+ assert.equal(filtrarTienda(grupos,'mezcla','mix').length,1)
+})

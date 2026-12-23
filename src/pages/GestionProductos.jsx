@@ -206,7 +206,7 @@ export default function GestionProductos() {
     }
 
     if (form.nombre.trim().length > 80) return setError('El nombre debe tener hasta 80 caracteres.')
-    if (form.categoria === 'mix' && !form.ingredientes.trim()) return setError('Completá los ingredientes del mix.')
+    if (form.categoria === 'mix' && !form.ingredientes.trim()) return setError('Completá los ingredientes de la mezcla.')
 
     if (!form.cortes.length) {
       return setError(
@@ -297,27 +297,27 @@ export default function GestionProductos() {
   const vegetales = filtrarCatalogoAdmin(todos, busqueda, categoria, estado)
   const cantidadMixes = todos.filter(v => categoriaProducto(v) === 'mix').length
   const esMix = form?.categoria === 'mix'
-  const nombreTipo = esMix ? 'mix' : 'producto'
+  const nombreTipo = esMix ? 'mezcla' : 'producto'
 
   return (
     <main className="contenido gestion-productos admin-listado-pagina">
       <div className="admin-listado-titulo">
-        <div><h1>Gestionar productos</h1><p>Vegetales y mixes en un solo catálogo.</p></div>
+        <div><h1>Gestionar productos</h1><p>Vegetales y mezclas listas para cocinar en un solo catálogo.</p></div>
         <div className="admin-listado-acciones">
           <button type="button" onClick={() => nuevoProducto('vegetal')} disabled={cargando || !data}>+ Nuevo vegetal</button>
-          <button type="button" className="producto-editar" onClick={() => nuevoProducto('mix')} disabled={cargando || !data}>+ Nuevo mix</button>
+          <button type="button" className="producto-editar" onClick={() => nuevoProducto('mix')} disabled={cargando || !data}>+ Nueva mezcla</button>
         </div>
       </div>
       {error && !form && !eliminar && <p className="error admin-listado-aviso" role="alert">{error}</p>}
       {mensaje && <p className="producto-exito admin-listado-aviso" role="status">{mensaje}</p>}
 
-      <PanelListado etiqueta="Catálogo de vegetales y mixes" reiniciar={JSON.stringify([busqueda, categoria, estado])}
+      <PanelListado etiqueta="Catálogo de vegetales y mezclas" reiniciar={JSON.stringify([busqueda, categoria, estado])}
         controles={<>
           <label className="admin-listado-busqueda">Buscar producto<input type="search" placeholder="Nombre o ingrediente…" value={busqueda} onChange={e => setBusqueda(e.target.value)}/></label>
-          <label>Tipo<select value={categoria} onChange={e=>setCategoria(e.target.value)}><option value="todos">Todos</option><option value="vegetal">Vegetales</option><option value="mix">Mixes</option></select></label>
+          <label>Tipo<select value={categoria} onChange={e=>setCategoria(e.target.value)}><option value="todos">Todos</option><option value="vegetal">Vegetales</option><option value="mix">Mezclas</option></select></label>
           <label>Estado<select value={estado} onChange={e=>setEstado(e.target.value)}><option value="todos">Todos</option><option value="activo">Activos</option><option value="inactivo">Inactivos</option></select></label>
         </>}
-        resumen={<><strong>{vegetales.length} de {todos.length} productos</strong><span>{todos.length-cantidadMixes} vegetales · {cantidadMixes} mixes</span></>}>
+        resumen={<><strong>{vegetales.length} de {todos.length} productos</strong><span>{todos.length-cantidadMixes} vegetales · {cantidadMixes} mezclas</span></>}>
         <table className="producto-tabla admin-listado-tabla admin-catalogo-tabla">
           <thead><tr><th scope="col">Producto</th><th scope="col">Tipo</th><th scope="col">Presentación</th><th scope="col">Precio desde</th><th scope="col">Estado</th><th scope="col">Acciones</th></tr></thead>
           <tbody>
@@ -329,7 +329,7 @@ export default function GestionProductos() {
                 const precios = data.precios.filter(p=>p.vegetal_id===v.id)
                 return <tr key={v.id}>
                   <td><strong>{v.nombre}</strong></td>
-                  <td><span className={`admin-tipo ${mix ? 'admin-tipo-mix' : ''}`}>{mix ? 'Mix' : 'Vegetal'}</span></td>
+                  <td><span className={`admin-tipo ${mix ? 'admin-tipo-mix' : ''}`}>{mix ? 'Mezcla' : 'Vegetal'}</span></td>
                   <td>{mix ? <span className="admin-ingredientes" title={v.ingredientes}>{v.ingredientes || 'Sin ingredientes'}</span> : `${cortes.length} cortes`}<small>{precios.length} pesos</small></td>
                   <td className="admin-precio">{precios.length ? moneda(Math.min(...precios.map(p=>Number(p.precio)))) : 'Sin precio'}</td>
                   <td><span className={v.activo?'producto-activo':'producto-inactivo'}>{v.activo?'Activo':'Inactivo'}</span></td>
@@ -343,12 +343,12 @@ export default function GestionProductos() {
         </table>
       </PanelListado>
 
-      {form && <Modal titulo={form.id ? `Modificar ${nombreTipo}` : `Nuevo ${nombreTipo}`}
+      {form && <Modal titulo={form.id ? `Modificar ${nombreTipo}` : `${esMix ? 'Nueva' : 'Nuevo'} ${nombreTipo}`}
         size={esMix ? 'ancho' : 'producto'} busy={cargando} onClose={cerrar} onSubmit={handleGuardar} noValidate
         error={error} footer={<AccionesModal onClose={cerrar} busy={cargando} texto={`Guardar ${nombreTipo}`}/>}>
         <fieldset disabled={cargando} className={esMix ? "modal-mix-grid" : "modal-producto-grid"}>
           <div className="modal-columna">
-            <label>{esMix ? 'Nombre del mix' : 'Nombre del vegetal'}<input id="producto-nombre" value={form.nombre} maxLength={80} placeholder={esMix ? "Ejemplo: Mix para sopa" : "Ejemplo: Cebolla"} onChange={e => cambiar('nombre', e.target.value)}/></label>
+            <label>{esMix ? 'Nombre de la mezcla' : 'Nombre del vegetal'}<input id="producto-nombre" value={form.nombre} maxLength={80} placeholder={esMix ? "Ejemplo: Mezcla para sopa" : "Ejemplo: Cebolla"} onChange={e => cambiar('nombre', e.target.value)}/></label>
             {esMix ? <label>Ingredientes<textarea rows={3} value={form.ingredientes} onChange={e=>cambiar('ingredientes',e.target.value)}/></label> : <div className="modal-bloque">
               <h3>Cortes disponibles <small>{form.cortes.length} seleccionados</small></h3>
               <div className="modal-cortes-grid">
@@ -369,14 +369,14 @@ export default function GestionProductos() {
             <label className="modal-check"><input type="checkbox" checked={form.activo} onChange={e => cambiar('activo', e.target.checked)}/> Disponible para la venta</label>
           </div>
           <div className="modal-columna modal-columna-imagen">
-            <h3>{esMix ? 'Imagen del mix' : 'Imágenes por corte'}</h3>
+            <h3>{esMix ? 'Imagen de la mezcla' : 'Imágenes por corte'}</h3>
             {corteImagen ? <>
               {!esMix && <label>Corte
                 <select value={corteImagen} onChange={e => setImagenCorte(e.target.value)}>
                   {form.cortes.map(corte => <option key={corte} value={corte}>{corte}{form.archivos[corte] || form.imagenes[corte] ? ' · con imagen' : ''}</option>)}
                 </select>
               </label>}
-              <ImagenModal key={corteImagen} archivo={form.archivos[corteImagen]} ruta={form.imagenes[corteImagen]} alt={corteImagen}
+              <ImagenModal key={corteImagen} archivo={form.archivos[corteImagen]} ruta={form.imagenes[corteImagen]} alt={esMix ? form.nombre || 'Mezcla' : corteImagen}
                 onFile={archivo => seleccionarImagen(corteImagen, archivo)}
                 onRemove={() => setForm(a => ({...a, imagenes:{...a.imagenes,[corteImagen]:null}, archivos:{...a.archivos,[corteImagen]:null}}))}/>
               {!esMix && <small>{form.cortes.filter(c => form.archivos[c] || form.imagenes[c]).length} de {form.cortes.length} cortes con imagen. Elegí otro corte para editar su foto.</small>}
@@ -385,7 +385,7 @@ export default function GestionProductos() {
         </fieldset>
       </Modal>}
 
-      {eliminar && <Modal titulo={categoriaProducto(eliminar) === 'mix' ? 'Desactivar mix' : 'Desactivar producto'} size="chico" busy={cargando} onClose={cerrar} error={error} alert
+      {eliminar && <Modal titulo={categoriaProducto(eliminar) === 'mix' ? 'Desactivar mezcla' : 'Desactivar producto'} size="chico" busy={cargando} onClose={cerrar} error={error} alert
         footer={<AccionesModal onClose={cerrar} busy={cargando} peligro texto="Desactivar" textoBusy="Desactivando…" onConfirm={confirmarEliminar}/>}>
         <p>¿Querés retirar <strong>{eliminar.nombre}</strong> del catálogo?</p>
         <p>Podrás volver a activarlo desde la opción Modificar.</p>

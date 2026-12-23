@@ -133,7 +133,7 @@ export default function ActualizarPrecios() {
   return <main className="contenido gestion-productos comercial precios-pagina">
     <div className="precios-titulo">
       <h1>Actualizar precios</h1>
-      <p>Aplicá una variación a los precios base de los productos y mixes.</p>
+      <p>Aplicá una variación a los precios base de los productos y mezclas.</p>
     </div>
     <div className="precios-panel">
       <div className="precios-controles">
@@ -145,7 +145,7 @@ export default function ActualizarPrecios() {
         <p className="precios-nota">Usá un valor negativo para disminuir precios. Se actualizan todos los pesos de cada producto seleccionado.</p>
         <div className="precios-filtros">
           <label className="precios-busqueda">Buscar producto<input type="search" placeholder="Ej.: zapallo, morrón…" value={busqueda} onChange={e=>setBusqueda(e.target.value)} disabled={busy}/></label>
-          <label>Categoría<select value={categoria} disabled={busy} onChange={e=>setCategoria(e.target.value)}><option value="todos">Todas</option><option value="vegetal">Vegetales</option><option value="mix">Mixes</option></select></label>
+          <label>Categoría<select value={categoria} disabled={busy} onChange={e=>setCategoria(e.target.value)}><option value="todos">Todas</option><option value="vegetal">Vegetales</option><option value="mix">Mezclas</option></select></label>
           <label>Peso a visualizar<select value={pesoVisible} disabled={busy || !pesos.length} onChange={e=>setPeso(e.target.value)}>{!pesos.length && <option value="">Sin pesos</option>}{pesos.map(p=><option key={p} value={p}>{etiquetaPeso(p)}</option>)}</select></label>
         </div>
         <div className="precios-seleccion">
@@ -173,7 +173,7 @@ export default function ActualizarPrecios() {
             return <tr key={p.id} className={marcado?'precios-fila-marcada':''}>
               <td className="precios-check-col"><input type="checkbox" checked={marcado} disabled={bloquear || !presentaciones} aria-label={`Seleccionar ${p.nombre}`} onChange={e=>{ const marcar = e.target.checked; setIds(a=>cambiarSeleccion(a,[p.id],marcar)) }}/></td>
               <td><strong>{p.nombre}</strong><small className="precios-producto-detalle">{presentaciones?.size ?? 0} pesos{p.activo ? '' : ' · Inactivo'}</small>{invalido && <small className="precios-invalido">Revisar precios</small>}</td>
-              <td className="precios-categoria-col">{p.categoria==='mix'?'Mix':'Vegetal'}</td>
+              <td className="precios-categoria-col">{p.categoria==='mix'?'Mezcla':'Vegetal'}</td>
               <td className="precios-numero">{fila ? moneda(fila.precio) : <span className="precios-sin-peso">Sin este peso</span>}</td>
               <td className="precios-numero">{fila && marcado ? nuevo !== null && nuevo > 0 ? <strong className={nuevo > Number(fila.precio)?'precios-sube':nuevo < Number(fila.precio)?'precios-baja':'precios-igual'}>{moneda(nuevo)}</strong> : <span className="precios-invalido">Inválido</span> : <span className="precios-sin-peso">—</span>}</td>
             </tr>
