@@ -1,21 +1,20 @@
 import ActualizarPrecios from './ActualizarPrecios'
 import Modal, { AccionesModal } from '../components/Modal'
-import ImagenModal from '../components/ImagenModal'
+import GestionProductos from './GestionProductos'
 import { useEffect, useState } from 'react'
-import { cargarCatalogo, guardar, subirImagen, moneda, resultado } from '../services/productoService'
+import { cargarCatalogo, moneda, resultado } from '../services/productoService'
 import { supabase } from '../services/supabase'
 
-const pesos = [250, 500, 1000]
-const vacio = { nombre: '', ingredientes: '', activo: true, precios: ['', '', ''], imagen: null }
 const etiquetaPeso = p => p === 1000 ? '1 kg' : `${p} g`
 
 export default function GestionComercial({ modo }) {
-  return modo === 'precios' ? <ActualizarPrecios /> : <GestionCatalogoComercial modo={modo} />
+  if (modo === 'precios') return <ActualizarPrecios />
+  if (modo === 'mix') return <GestionProductos />
+  return <GestionOfertas />
 }
 
-function GestionCatalogoComercial({ modo }) {
+function GestionOfertas() {
   const [data, D] = useState(null), [error, E] = useState(''), [aviso, A] = useState(''), [busy, B] = useState(false)
-  const [form, F] = useState(null)
   const [pid, P] = useState(''), [pesoOferta, PO] = useState(''), [descuento, S] = useState('10')
   const [oferta, setOferta] = useState(null), [confirmacion, setConfirmacion] = useState(null)
 
@@ -36,31 +35,7 @@ function GestionCatalogoComercial({ modo }) {
   }
   function cerrar() {
     if (busy) return
-    F(null); setOferta(null); setConfirmacion(null); E('')
-  }
-  function abrirMix(v) {
-    E(''); A('')
-    F(v ? {...v, precios: pesos.map(p => data.precios.find(r => r.vegetal_id === v.id && r.peso === p)?.precio ?? ''), imagen: data.cortes.find(c => c.vegetal_id === v.id)?.imagen} : {...vacio})
-  }
-  function modificarMix(campo, valor) { F(a => ({...a, [campo]: valor})); E('') }
-  function archivoMix(archivo) {
-    if (!['image/jpeg','image/png','image/webp'].includes(archivo.type) || archivo.size > 5242880) {
-      E('Elegí una imagen JPG, PNG o WebP de hasta 5 MB.')
-      return
-    }
-    modificarMix('archivo', archivo)
-  }
-  function guardarMix(e) {
-    e.preventDefault()
-    if (busy) return
-    if (form.nombre.trim().length < 2 || !form.ingredientes.trim()) return E('Completá el nombre y los ingredientes.')
-    ejecutar(async () => {
-      const imagen = form.archivo ? await subirImagen(form.archivo) : form.imagen
-      await resultado(supabase.rpc('guardar_mix', {
-        p_id: form.id || null, p_nombre: form.nombre, p_activo: form.activo, p_ingredientes: form.ingredientes,
-        p_cortes: [{corte:'Mix', imagen}], p_precios: pesos.map((peso, i) => ({peso, precio:Number(form.precios[i])}))
-      }))
-    }, () => F(null))
+    setOferta(null); setConfirmacion(null); E('')
   }
   function abrirOferta(o = null) {
     E(''); A('')
@@ -73,7 +48,6 @@ function GestionCatalogoComercial({ modo }) {
   }
 
   if (!data) return <main className="contenido">{error || 'Cargando...'}</main>
-  const mixes = data.vegetales.filter(v => v.categoria === 'mix')
   const variantes = data.productos.filter(p => p.activo).map(p => ({
     p, v:data.vegetales.find(v => v.id === p.vegetal_id), c:data.cortes.find(c => c.id === p.corte_id), r:data.precios.find(r => r.id === p.precio_id)
   })).filter(x => x.v && x.c && x.r)
@@ -102,46 +76,16 @@ function GestionCatalogoComercial({ modo }) {
   }
 
   const preview = oferta?.grupo ? oferta.grupo.precio : seleccion[0]?.r.precio
-  const modalAbierto = !!(form || oferta || confirmacion)
+  const modalAbierto = !!(oferta || confirmacion)
 
   return <main className="contenido gestion-productos comercial">
     <div className="abm-encabezado">
-      <h1>{modo==='mix'?'Gestionar mixes':'Gestionar ofertas'}</h1>
-      {modo==='mix' && <button type="button" disabled={busy} onClick={()=>abrirMix()}>+ Nuevo mix</button>}
-      {modo==='ofertas' && <button type="button" disabled={busy} onClick={()=>abrirOferta()}>+ Nueva oferta</button>}
+      <h1>Gestionar ofertas</h1>
+      <button type="button" disabled={busy} onClick={()=>abrirOferta()}>+ Nueva oferta</button>
     </div>
     {error && !modalAbierto && <p className="error" role="alert">{error}</p>}
     {aviso && <p role="status">{aviso}</p>}
 
-    {modo==='mix' ? <>
-      <div className="producto-tabla-contenedor"><table className="producto-tabla">
-        <thead><tr><th>Mix</th><th>Ingredientes</th><th>Estado</th><th>Acciones</th></tr></thead>
-        <tbody>{mixes.map(v=><tr key={v.id}>
-          <td>{v.nombre}</td><td>{v.ingredientes}</td><td><span className={v.activo?'producto-activo':'producto-inactivo'}>{v.activo?'Activo':'Inactivo'}</span></td>
-          <td><div className="producto-acciones">
-            <button className="producto-editar" disabled={busy} onClick={()=>abrirMix(v)}>Modificar</button>
-            <button className="producto-eliminar" disabled={busy||!v.activo} onClick={()=>pedirConfirmacion('Desactivar mix', `¿Retirar ${v.nombre} del catálogo? Podrás volver a activarlo al modificarlo.`, 'Desactivar', ()=>guardar('vegetales',{activo:false},v.id), true)}>Desactivar</button>
-          </div></td>
-        </tr>)}{!mixes.length && <tr><td colSpan={4}>No hay mixes registrados.</td></tr>}</tbody>
-      </table></div>
-      {form && <Modal titulo={form.id?'Modificar mix':'Nuevo mix'} size="ancho" onClose={cerrar} busy={busy} onSubmit={guardarMix} error={error}
-        footer={<AccionesModal onClose={cerrar} busy={busy} texto="Guardar mix"/>}>
-        <fieldset disabled={busy} className="modal-mix-grid">
-          <div className="modal-columna">
-            <label>Nombre<input required minLength={2} value={form.nombre} onChange={e=>modificarMix('nombre',e.target.value)}/></label>
-            <label>Ingredientes<textarea rows={3} required value={form.ingredientes} onChange={e=>modificarMix('ingredientes',e.target.value)}/></label>
-            <div className="modal-bloque">
-              <h3>Precios por peso</h3>
-              <div className="modal-pesos-grid modal-pesos-tres">{pesos.map((p,i)=><label key={p}>{etiquetaPeso(p)}<input type="number" required min="0.01" step="0.01" value={form.precios[i]} onChange={e=>modificarMix('precios',form.precios.map((x,j)=>i===j?e.target.value:x))}/></label>)}</div>
-            </div>
-            <label className="modal-check"><input type="checkbox" checked={form.activo} onChange={e=>modificarMix('activo',e.target.checked)}/> Disponible para la venta</label>
-          </div>
-          <div className="modal-columna modal-columna-imagen"><h3>Imagen del mix</h3>
-            <ImagenModal archivo={form.archivo} ruta={form.imagen} alt={form.nombre || 'Mix'} onFile={archivoMix} onRemove={()=>F(a=>({...a,archivo:null,imagen:null}))}/>
-          </div>
-        </fieldset>
-      </Modal>}
-    </> : <>
       <p>Creá descuentos por producto y peso.</p>
       <div className="producto-tabla-contenedor"><table className="producto-tabla">
         <thead><tr><th>Producto</th><th>Peso</th><th>Descuento</th><th>Estado</th><th>Acciones</th></tr></thead>
@@ -165,7 +109,6 @@ function GestionCatalogoComercial({ modo }) {
           {preview!=null && <div className="oferta-preview"><span>Precio original: {moneda(preview)}</span><strong>Precio en oferta: {moneda(Number(preview)*(1-Number(descuento)/100))}</strong><small>Se aplicará a {oferta.grupo?.ids.length ?? seleccion.length} presentación(es).</small></div>}
         </fieldset>
       </Modal>}
-    </>}
 
     {confirmacion && <Modal titulo={confirmacion.titulo} onClose={cerrar} size="chico" busy={busy} error={error} alert
       footer={<AccionesModal onClose={cerrar} busy={busy} peligro={confirmacion.peligro} texto={confirmacion.accion} onConfirm={()=>ejecutar(confirmacion.ejecutarAccion,()=>setConfirmacion(null))}/>}>

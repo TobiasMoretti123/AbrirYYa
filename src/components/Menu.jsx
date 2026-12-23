@@ -8,7 +8,6 @@ function Menu({ usuario, pagina, onNavigate, onLogout, cantidadCarrito, onCarrit
     { id: 'usuarios', texto: 'Gestionar usuarios' },
     { id: 'envios', texto: 'Gestión de envíos' },
     { id: 'gestion-productos', texto: 'Gestionar productos' },
-    { id: 'gestion-mixes', texto: 'Gestionar mixes' },
     { id: 'gestion-ofertas', texto: 'Gestionar ofertas' },
     { id: 'precios', texto: 'Actualizar precios' },
     { id: 'estadisticas', texto: 'Estadísticas' },

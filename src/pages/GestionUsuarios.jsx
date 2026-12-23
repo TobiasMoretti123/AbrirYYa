@@ -1,4 +1,6 @@
 import Modal, { AccionesModal } from '../components/Modal'
+import PanelListado from '../components/PanelListado'
+import { filtrarUsuariosAdmin } from '../utils/listadosAdmin'
 import { mensajeError } from '../utils/mensajesError'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { operarUsuarios } from '../services/adminUsuarios'
@@ -12,6 +14,7 @@ const VACIO = { nombre: '', apellido: '', email: '', password: '', confirmarPass
 function GestionUsuarios({ usuario }) {
   const [usuarios, setUsuarios] = useState([])
   const [busqueda, setBusqueda] = useState('')
+  const [rol, setRol] = useState('todos')
   const [formulario, setFormulario] = useState(null)
   const [editando, setEditando] = useState(null)
   const [eliminando, setEliminando] = useState(null)
@@ -32,10 +35,8 @@ function GestionUsuarios({ usuario }) {
 
   useEffect(() => { if (usuario?.esAdministrador) cargar() }, [usuario?.esAdministrador, cargar])
 
-  const filtrados = useMemo(() => usuarios.filter(u =>
-    `${u.nombre} ${u.apellido} ${u.email} ${u.es_administrador ? 'administrador' : 'cliente'}`
-      .toLowerCase().includes(busqueda.trim().toLowerCase())
-  ), [usuarios, busqueda])
+  const filtrados = useMemo(() => filtrarUsuariosAdmin(usuarios, busqueda, rol), [usuarios, busqueda, rol])
+  const administradores = usuarios.filter(u => u.es_administrador).length
 
   function abrirNuevo() { setEliminando(null); setEditando(null); setFormulario({ ...VACIO }); setError(''); setMensaje('') }
   function abrirEdicion(u) {
@@ -86,19 +87,32 @@ function GestionUsuarios({ usuario }) {
 
   if (!usuario?.esAdministrador) return <main className="contenido"><h1>Acceso restringido</h1></main>
 
-  return <main className="contenido abm">
-    <div className="abm-encabezado"><div><h1>Gestionar usuarios</h1><p>Clientes y administradores registrados en Supabase.</p></div><button className="abm-primario" onClick={abrirNuevo} disabled={guardando || cargando}>+ Agregar usuario</button></div>
-    {error && !formulario && !eliminando && <p className="abm-alerta abm-error" role="alert">{error}</p>}
-    {mensaje && <p className="abm-alerta abm-exito" role="status">{mensaje}</p>}
-    <section className="abm-panel">
-      <div className="abm-barra"><input aria-label="Buscar usuarios" placeholder="Buscar por nombre, email o rol..." value={busqueda} onChange={e => setBusqueda(e.target.value)} /><button onClick={cargar} disabled={cargando || guardando}>Actualizar lista</button><span>{filtrados.length} usuario(s)</span></div>
-      <div className="abm-tabla-contenedor"><table className="abm-tabla"><thead><tr><th>Nombre</th><th>Email</th><th>Rol</th><th>Dirección</th><th>Teléfono</th><th>Acciones</th></tr></thead><tbody>
-        {cargando ? <tr><td colSpan="6">Cargando usuarios...</td></tr> : filtrados.length === 0 ? <tr><td colSpan="6">No se encontraron usuarios.</td></tr> : filtrados.map(u => <tr key={u.id}>
-          <td><strong>{u.nombre} {u.apellido}</strong>{u.id === usuario.id && <small className="abm-propio"> (vos)</small>}</td><td>{u.email}</td><td><span className={`abm-rol ${u.es_administrador ? 'abm-admin' : ''}`}>{u.es_administrador ? 'Administrador' : 'Cliente'}</span></td><td>{u.direccion || '—'}</td><td>{u.telefono || '—'}</td>
-          <td><div className="abm-acciones"><button onClick={() => abrirEdicion(u)} disabled={guardando}>Modificar</button><button className="abm-peligro" onClick={() => pedirEliminar(u)} disabled={guardando || u.id === usuario.id} title={u.id === usuario.id ? 'No podés eliminar tu propia cuenta' : 'Eliminar usuario'}>Eliminar</button></div></td>
-        </tr>)}
-      </tbody></table></div>
-    </section>
+  return <main className="contenido abm admin-listado-pagina">
+    <div className="admin-listado-titulo">
+      <div><h1>Gestionar usuarios</h1><p>Clientes y administradores registrados.</p></div>
+      <button className="abm-primario" onClick={abrirNuevo} disabled={guardando || cargando}>+ Agregar usuario</button>
+    </div>
+    {error && !formulario && !eliminando && <p className="abm-alerta abm-error admin-listado-aviso" role="alert">{error}</p>}
+    {mensaje && <p className="abm-alerta abm-exito admin-listado-aviso" role="status">{mensaje}</p>}
+    <PanelListado etiqueta="Listado de usuarios" reiniciar={JSON.stringify([busqueda,rol])}
+      controles={<>
+        <label className="admin-listado-busqueda">Buscar usuario<input type="search" placeholder="Nombre, email, teléfono…" value={busqueda} onChange={e=>setBusqueda(e.target.value)}/></label>
+        <label>Rol<select value={rol} onChange={e=>setRol(e.target.value)}><option value="todos">Todos</option><option value="cliente">Clientes</option><option value="admin">Administradores</option></select></label>
+        <button type="button" onClick={cargar} disabled={cargando || guardando}>Actualizar lista</button>
+      </>}
+      resumen={<><strong>{filtrados.length} de {usuarios.length} usuarios</strong><span>{usuarios.length-administradores} clientes · {administradores} administradores</span></>}>
+      <table className="abm-tabla admin-listado-tabla admin-usuarios-tabla">
+        <thead><tr><th scope="col">Usuario y email</th><th scope="col">Rol</th><th scope="col">Teléfono y dirección</th><th scope="col">Acciones</th></tr></thead>
+        <tbody>
+          {cargando ? <tr><td colSpan={4}>Cargando usuarios…</td></tr> : filtrados.length === 0 ? <tr><td colSpan={4}>No se encontraron usuarios.</td></tr> : filtrados.map(u => <tr key={u.id}>
+            <td><strong>{u.nombre} {u.apellido}</strong>{u.id === usuario.id && <small className="admin-propio"> (vos)</small>}<small className="admin-dato">{u.email}</small></td>
+            <td><span className={`abm-rol ${u.es_administrador ? 'abm-admin' : ''}`}>{u.es_administrador ? 'Administrador' : 'Cliente'}</span></td>
+            <td>{u.telefono || '—'}{u.direccion && <small className="admin-dato">{u.direccion}</small>}</td>
+            <td><div className="abm-acciones"><button onClick={() => abrirEdicion(u)} disabled={guardando}>Modificar</button><button className="abm-peligro" onClick={() => pedirEliminar(u)} disabled={guardando || u.id === usuario.id} title={u.id === usuario.id ? 'No podés eliminar tu propia cuenta' : 'Eliminar usuario'}>Eliminar</button></div></td>
+          </tr>)}
+        </tbody>
+      </table>
+    </PanelListado>
     {formulario && <Modal titulo={editando ? 'Modificar usuario' : 'Agregar usuario'} size="ancho" onClose={cerrar} busy={guardando}
       onSubmit={guardar} error={error} footer={<AccionesModal onClose={cerrar} busy={guardando} texto={editando ? 'Guardar cambios' : 'Crear usuario'}/>}>
       <fieldset disabled={guardando} className="abm-formulario modal-user-grid">

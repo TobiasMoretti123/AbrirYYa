@@ -157,7 +157,7 @@ function App() {
   const paginaSegura =
     paginasAdmin.includes(pagina) && !usuarioActual.esAdministrador
       ? 'inicio'
-      : pagina === 'config-envios' ? 'envios' : pagina
+      : pagina === 'config-envios' ? 'envios' : pagina === 'gestion-mixes' ? 'gestion-productos' : pagina
 
   const contenido = {
     inicio: <Dashboard usuario={usuarioActual} onNavigate={setPagina} />,
@@ -167,7 +167,6 @@ function App() {
     'gestion-productos': <GestionProductos />,
     productos: <Productos key="vegetal" onAgregar={usuarioActual.esAdministrador ? undefined : agregarProducto} />,
     mixes: <Productos key="mix" modo="mix" onAgregar={usuarioActual.esAdministrador ? undefined : agregarProducto} />,
-    'gestion-mixes': <GestionComercial key="mix" modo="mix" />,
     'gestion-ofertas': <GestionComercial key="ofertas" modo="ofertas" />,
     precios: <GestionComercial key="precios" modo="precios" />,
     estadisticas: <Estadisticas />,

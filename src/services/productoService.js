@@ -38,3 +38,14 @@ export async function desactivarProducto(id) {
 }
 
 export function precioVigente(data,p,r){const o=data.ofertas.find(o=>o.producto_id===p.id&&o.activo);return o?Math.round(Number(r.precio)*(1-Number(o.descuento)/100)*100)/100:Number(r.precio)}
+
+export async function guardarMixCompleto(mix) {
+  return resultado(supabase.rpc('guardar_mix', {
+    p_id: mix.id || null,
+    p_nombre: mix.nombre.trim(),
+    p_activo: mix.activo,
+    p_ingredientes: mix.ingredientes,
+    p_cortes: mix.cortes,
+    p_precios: mix.precios
+  }))
+}

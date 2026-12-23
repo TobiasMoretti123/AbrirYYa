@@ -1166,3 +1166,57 @@
   .precios-conteo { margin-left: 0; }
   .precios-tabla .precios-numero { font-size: 11px; }
 }
+
+/* Listados de administración: panel común y desplazamiento sólo en la tabla. */
+.contenido.admin-listado-pagina { width: 100%; padding: 22px 28px 20px; }
+.admin-listado-titulo { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; margin-bottom:14px; flex-shrink:0; }
+.admin-listado-titulo h1 { font-size:clamp(25px,3vw,35px); margin:0 0 5px; }
+.admin-listado-titulo p { font-size:14px; color:#687058; margin:0; }
+.admin-listado-acciones { display:flex; flex-wrap:wrap; gap:8px; }
+.admin-listado-pagina .admin-listado-aviso { margin:0 0 10px; padding:9px 12px; flex-shrink:0; font-size:13px; }
+.admin-listado { min-width:0; min-height:0; display:flex; flex-direction:column; background:#fffdf7; border:1px solid #dce2ce; border-radius:16px; box-shadow:0 6px 20px #405b3109; }
+.admin-listado-controles { display:flex; align-items:flex-end; flex-wrap:wrap; gap:10px 12px; padding:14px 18px; flex:0 0 auto; }
+.admin-listado-controles label { display:grid; gap:5px; font-size:13px; font-weight:700; color:#405b31; min-width:130px; }
+.admin-listado-controles .admin-listado-busqueda { flex:1 1 230px; min-width:0; }
+.admin-listado .admin-listado-controles :is(input,select) { width:100%; min-width:0; min-height:38px; padding:8px 11px; background:white; color:#344c29; border:1px solid #cbd3b9; border-radius:9px; font:inherit; font-size:14px; }
+.admin-listado-controles button { min-height:38px; font-size:13px; }
+.admin-listado :is(button,input,select):focus-visible { outline:2px solid #8b9b57; outline-offset:2px; }
+.admin-listado-scroll { flex:1 1 auto; max-height:min(58vh,520px); min-height:130px; overflow:auto; overscroll-behavior:contain; border-block:1px solid #dce2ce; }
+.admin-listado-scroll:focus-visible { outline:2px solid #8b9b57; outline-offset:-2px; }
+.admin-listado-tabla { width:100%; border-collapse:separate; border-spacing:0; font-size:14px; }
+.admin-listado-tabla :is(td,th) { padding:10px 12px; vertical-align:middle; border-top:0; border-bottom:1px solid #e8e9dc; text-align:left; }
+.admin-listado-tabla th { position:sticky; top:0; z-index:1; background:#edf0e2; color:#405b31; font-size:13px; white-space:nowrap; }
+.admin-listado-tabla tbody tr:last-child td { border-bottom:0; }
+.admin-listado-tabla tbody tr:hover { background:#f4f5eb; }
+.admin-listado-tabla td { overflow-wrap:anywhere; }
+.admin-listado-tabla td small:not(.admin-propio) { display:block; margin-top:3px; font-size:12px; color:#687058; font-weight:400; }
+.admin-listado-tabla .admin-propio { font-size:11px; color:#687058; }
+.admin-listado-tabla .admin-precio { white-space:nowrap; font-variant-numeric:tabular-nums; }
+.admin-listado-tabla :is(.producto-acciones,.abm-acciones) { display:flex; gap:6px; flex-wrap:wrap; }
+.admin-listado-tabla :is(.producto-acciones,.abm-acciones) button { padding:7px 10px; font-size:12px; white-space:nowrap; }
+.admin-tipo { display:inline-block; background:#e6edda; color:#405b31; padding:4px 9px; border-radius:24px; font-size:12px; white-space:nowrap; }
+.admin-tipo-mix { background:#f2e7d9; color:#87572d; }
+.admin-ingredientes { display:block; max-width:260px; font-size:13px; }
+.admin-catalogo-tabla { min-width:735px; }
+.admin-usuarios-tabla { min-width:650px; }
+.admin-usuarios-tabla th:first-child { width:34%; }
+.admin-usuarios-tabla th:nth-child(3) { width:29%; }
+.admin-listado-pie { display:flex; flex-wrap:wrap; gap:4px 15px; align-items:center; justify-content:space-between; padding:12px 18px; flex:0 0 auto; font-size:13px; color:#405b31; }
+.admin-listado-pie span { color:#687058; }
+@media(min-width:761px) and (min-height:620px) {
+  #root:has(> .admin-listado-pagina) { display:flex; flex-direction:column; height:100dvh; min-height:620px; }
+  #root:has(> .admin-listado-pagina) > .navbar { flex-shrink:0; }
+  #root > .admin-listado-pagina { display:flex; flex-direction:column; flex:1 1 auto; min-height:0; margin:0 auto; }
+  .admin-listado-pagina .admin-listado { flex:1 1 auto; }
+  .admin-listado-pagina .admin-listado-scroll { max-height:none; }
+}
+@media(max-width:760px) {
+  .contenido.admin-listado-pagina { padding:16px 12px; }
+  .admin-listado-titulo { align-items:flex-start; }
+  .admin-listado-controles { padding:12px; gap:8px; }
+  .admin-listado-controles .admin-listado-busqueda { flex:1 1 100%; }
+  .admin-listado-controles label:not(.admin-listado-busqueda) { flex:1 1 110px; min-width:0; }
+  .admin-listado-tabla :is(td,th) { padding:9px; }
+  .admin-listado-scroll { max-height:48dvh; }
+  .admin-listado-pie { padding:10px 12px; }
+}
