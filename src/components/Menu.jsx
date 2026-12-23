@@ -14,7 +14,7 @@ function Menu({ usuario, pagina, onNavigate, onLogout, cantidadCarrito, onCarrit
   ]
   const enlacesTienda = [
     { id: 'productos', texto: usuario.esAdministrador ? 'Productos' : 'Comprar' },
-    ...(!usuario.esAdministrador ? [{id:'pedidos',texto:'Mis pedidos'},{id:'perfil',texto:'Mi perfil'}] : []),
+    ...(!usuario.esAdministrador ? [{id:'pedidos',texto:'Mis pedidos'}] : []),
     { id: 'nosotros', texto: 'Sobre nosotros' },
   ]
   const enlaces = [{ id: 'inicio', texto: 'Inicio' }, ...enlacesTienda]
@@ -48,8 +48,16 @@ function Menu({ usuario, pagina, onNavigate, onLogout, cantidadCarrito, onCarrit
           {cantidadCarrito>0 && <span>{cantidadCarrito}</span>}
         </button>}
         <div className="usuario-conectado">
-          <strong>{usuario.nombre} {usuario.apellido}</strong>
-          {usuario.esAdministrador ? <small>Administrador</small> : <button type="button" className="nav-domicilio" title={usuario.direccion||'Agregá tu domicilio'} onClick={()=>{setAbierto(false);onNavigate('perfil')}}>{usuario.direccion||'Agregar domicilio'}</button>}
+          {usuario.esAdministrador ? <>
+            <strong>{usuario.nombre} {usuario.apellido}</strong>
+            <small>Administrador</small>
+          </> : <button type="button" className="nav-perfil" aria-current={pagina==='perfil'?'page':undefined}
+            aria-label={`Abrir perfil de ${usuario.nombre} ${usuario.apellido}. ${usuario.direccion||'Agregar domicilio'}`}
+            title={`Mi perfil · ${usuario.direccion||'Agregar domicilio'}`}
+            onClick={()=>{setAbierto(false);onNavigate('perfil')}}>
+            <strong>{usuario.nombre} {usuario.apellido}</strong>
+            <small className="nav-domicilio">{usuario.direccion||'Agregar domicilio'}</small>
+          </button>}
         </div>
 
         <button

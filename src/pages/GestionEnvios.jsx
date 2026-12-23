@@ -13,7 +13,7 @@ const estadosVisibles=estados
 const siguientes=e=>estados.filter(estado=>estado!==e)
 export default function GestionEnvios({clienteId=null}) {
  const admin = !clienteId
- return <main className={`contenido gestion-productos envios-panel ${admin ? 'admin-listado-pagina envios-listado-pagina' : ''}`}>
+ return <main className={`contenido gestion-productos envios-panel ${admin ? 'admin-listado-pagina envios-listado-pagina' : 'cliente-pedidos-pagina'}`}>
    <div className="admin-listado-titulo"><div><h1>{admin?'Gestión de envíos':'Mis pedidos'}</h1>
    <p>{admin?'Administrá los pedidos de tus clientes.':'Consultá el estado de tus compras.'}</p></div></div>
    <ListadoPedidos clienteId={clienteId}/>
@@ -46,10 +46,10 @@ function ListadoPedidos({clienteId=null}){
      <thead><tr><th scope="col">Pedido / fecha</th><th scope="col">Cliente</th><th scope="col">Total</th><th scope="col">Estado</th><th scope="col">Acciones</th></tr></thead>
      <tbody>{cargando ? <tr><td colSpan={5}>Cargando pedidos…</td></tr> : !visibles.length ? <tr><td colSpan={5}>No hay pedidos para mostrar.</td></tr> : visibles.map(p=><Fila key={p.id} {...{p,A,K:elegir,D,ocupado}}/>)}</tbody>
    </table>
- </PanelListado> : <>
-   <div className="envios-filtros cliente-envios-filtros">{filtros}</div>
-   {cargando ? <p>Cargando pedidos…</p> : !visibles.length ? <p>No hay pedidos para mostrar.</p> : <div className="mis-pedidos-lista">{visibles.map(p=><PedidoCliente key={p.id} p={p} D={D} ocupado={ocupado} onDetalle={()=>A(p.id)} onResena={(id,estrellas,comentario)=>S(a=>a.map(x=>x.id===id?{...x,resena_estrellas:estrellas,resena_comentario:comentario}:x))}/>)}</div>}
- </>}
+ </PanelListado> : <PanelListado etiqueta="Mis pedidos" reiniciar={filtro} controles={filtros}
+   resumen={<><strong>{visibles.length} de {pedidos.length} pedidos</strong><span>{filtro==='Todos'?'Todos los estados':filtro}</span></>}>
+   {cargando ? <p className="mis-pedidos-vacio">Cargando pedidos…</p> : !visibles.length ? <p className="mis-pedidos-vacio">No hay pedidos para mostrar.</p> : <div className="mis-pedidos-lista">{visibles.map(p=><PedidoCliente key={p.id} p={p} D={D} ocupado={ocupado} onDetalle={()=>A(p.id)} onResena={(id,estrellas,comentario)=>S(a=>a.map(x=>x.id===id?{...x,resena_estrellas:estrellas,resena_comentario:comentario}:x))}/>)}</div>}
+ </PanelListado>}
  {detalle && <DetallePedido p={detalle} admin={admin} onClose={()=>A(null)}/>}
  {cambio&&<Modal titulo="Confirmar cambio de estado" size="chico" busy={ocupado} onClose={()=>K(null)} alert
     footer={<AccionesModal onClose={()=>K(null)} busy={ocupado} texto="Confirmar" peligro={cambio.estado==='Cancelado'} disabled={cambio.estado==='Cancelado'&&!motivo.trim()} onConfirm={guardar}/>}>
@@ -103,7 +103,6 @@ export function DetallePedido({p,admin,onClose}) {
  </Modal>
 }
 
-const mensajesEstado=['Recibimos tu pedido. Pronto lo confirmaremos.','Tu pedido fue confirmado.','Estamos preparando los productos de tu pedido.','¡Tu pedido está en camino!','Tu pedido fue entregado. ¡Gracias por elegirnos!']
 function IconoPaso({i,completo}){
  const paths=['M12 7v5l3 2 M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18','M5 12l4 4L19 6','M3 7l9-4 9 4v10l-9 4-9-4z M3 7l9 5 9-5 M12 12v9','M3 5h12v12H3z M15 9h4l3 4v4h-7 M7 17a2 2 0 1 0 0 4 2 2 0 0 0 0-4 M18 17a2 2 0 1 0 0 4 2 2 0 0 0 0-4','M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18 M8 12l3 3 5-6']
  return <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={completo?paths[1]:paths[i]}/></svg>
@@ -112,13 +111,19 @@ function Motivo({p}){return <div className="pedido-motivo"><strong>Motivo de can
 function PedidoCliente({p,D,ocupado,onResena,onDetalle}){
  const paso=estados.indexOf(p.estado)
  return <article className="mis-pedido-card">
- <header className="mis-pedido-cabecera"><div><strong>Pedido {numeroPedido(p)}</strong><small>{fechaPedido(p)} · {etiquetaMetodoEntrega(p.metodo_entrega)}</small></div><span className={'envios-estado estado-'+paso}>{p.estado}</span></header>
- {paso>=0&&paso<5?<><ol className="mis-pedido-progreso" aria-label="Progreso del pedido">{estados.slice(0,5).map((e,i)=><li key={e} className={i<=paso?'alcanzado':''} aria-current={i===paso?'step':undefined}><span className="mis-pedido-icono"><IconoPaso i={i} completo={i<paso}/></span><span className="mis-pedido-etapa">{e}</span></li>)}</ol><p className="mis-pedido-mensaje">{mensajesEstado[paso]}</p></>:<p className={paso===5?'mis-pedido-cancelado':'mis-pedido-mensaje'}>{paso===5?'Este pedido fue cancelado.':'Estado del pedido no disponible.'}</p>}
- {paso===5&&<Motivo p={p}/>}
- <div className="mis-pedido-total"><strong>Total de la compra</strong><strong>{moneda(p.total)}</strong></div>
- <button type="button" className="mis-pedido-detalle" onClick={onDetalle}>Ver detalle de la compra <span aria-hidden="true">›</span></button>
- {paso===4&&<Resena p={p} onResena={onResena}/> }
- {paso===5&&<button className="pedido-eliminar" disabled={ocupado} onClick={()=>D(p)}>Eliminar pedido</button>}
+ <header className="mis-pedido-cabecera">
+   <div><strong>Pedido {numeroPedido(p)}</strong><small>{fechaPedido(p)} · {etiquetaMetodoEntrega(p.metodo_entrega)}</small></div>
+   <span className={'envios-estado estado-'+paso}>{p.estado}</span>
+ </header>
+ {paso>=0&&paso<5?<ol className="mis-pedido-progreso" aria-label="Progreso del pedido">{estados.slice(0,5).map((e,i)=><li key={e} className={i<=paso?'alcanzado':''} aria-current={i===paso?'step':undefined}><span className="mis-pedido-icono"><IconoPaso i={i} completo={i<paso}/></span><span className="mis-pedido-etapa">{e}</span></li>)}</ol>:<div className="mis-pedido-cancelado">{paso===5?<><strong>Motivo de cancelación</strong><p>{p.motivo_cancelacion||'No se registró un motivo.'}</p></>:'Estado del pedido no disponible.'}</div>}
+ <div className="mis-pedido-pie">
+   <div className="mis-pedido-total"><small>{p.metodo_entrega==='coordinar'?'Total de productos':'Total de la compra'}</small><strong>{moneda(p.total)}</strong></div>
+   <div className="mis-pedido-acciones">
+     <button type="button" className="mis-pedido-detalle" onClick={onDetalle}>Ver detalle de la compra <span aria-hidden="true">›</span></button>
+     {paso===4&&<Resena p={p} onResena={onResena}/>}
+     {paso===5&&<button type="button" className="pedido-eliminar" disabled={ocupado} onClick={()=>D(p)}>Eliminar pedido</button>}
+   </div>
+ </div>
  </article>
 }
 
@@ -129,6 +134,18 @@ function Estrellas({valor}){
 function Resena({p,onResena}){
  const [visible,V]=useState(false)
  const [editar,E]=useState(false),[estrellas,S]=useState(p.resena_estrellas||0),[comentario,C]=useState(p.resena_comentario||''),[ocupado,O]=useState(false),[error,X]=useState('')
- async function guardar(e){e.preventDefault();if(ocupado||!estrellas)return;O(true);X('');try{await guardarResena(p.id,estrellas,comentario.trim());onResena(p.id,estrellas,comentario.trim());E(false)}catch(err){console.error(err);X('No pudimos guardar tu reseña. Intentá nuevamente.')}finally{O(false)}}
- return <div className="resena-desplegable"><button type="button" className="mis-pedido-detalle" aria-expanded={visible} disabled={ocupado} onClick={()=>{V(v=>!v);E(!visible&&!p.resena_estrellas);S(p.resena_estrellas||0);C(p.resena_comentario||'');X('')}}>{visible?'Ocultar reseña':p.resena_estrellas?'Ver mi reseña':'Dejar una reseña'} <span aria-hidden="true">{visible?'⌃':'⌄'}</span></button>{visible&&<section className="pedido-resena">{!editar?<><h3>{p.resena_estrellas?'Tu calificación':'¿Cómo fue tu experiencia?'}</h3>{p.resena_estrellas&&<><Estrellas valor={p.resena_estrellas}/><p>{p.resena_comentario}</p></>}<button type="button" onClick={()=>{S(p.resena_estrellas||0);C(p.resena_comentario||'');E(true)}}>{p.resena_estrellas?'Editar reseña':'Calificar mi compra'}</button></>:<form onSubmit={guardar}><h3>¿Qué te pareció tu compra?</h3><div className="resena-estrellas" role="group" aria-label="Calificación">{[1,2,3,4,5].map(n=><button key={n} type="button" disabled={ocupado} aria-label={`${n} de 5 estrellas`} aria-pressed={n===estrellas} onClick={()=>S(n)}>{n<=estrellas?'★':'☆'}</button>)}</div><p>{['Seleccioná una calificación','Muy mala','Mala','Regular','Muy buena','Excelente'][estrellas]}</p><label>Comentario (opcional)<textarea value={comentario} maxLength={500} rows={3} disabled={ocupado} onChange={e=>C(e.target.value)}/></label><small>{comentario.length}/500</small>{error&&<p role="alert" className="error">{error}</p>}<button disabled={ocupado||!estrellas} type="submit">{ocupado?'Guardando…':'Enviar reseña'}</button><button type="button" disabled={ocupado} onClick={()=>{E(false);V(false)}}>Más tarde</button></form>}</section>}</div>
+ function abrir(){S(p.resena_estrellas||0);C(p.resena_comentario||'');E(!p.resena_estrellas);X('');V(true)}
+ function cerrar(){if(!ocupado)V(false)}
+ async function guardar(e){e.preventDefault();if(ocupado||!estrellas)return;O(true);X('');try{await guardarResena(p.id,estrellas,comentario.trim());onResena(p.id,estrellas,comentario.trim());E(false);V(false)}catch(err){console.error(err);X('No pudimos guardar tu reseña. Intentá nuevamente.')}finally{O(false)}}
+ return <>
+   <button type="button" className="mis-pedido-detalle mis-pedido-resena" aria-haspopup="dialog" onClick={abrir}>{p.resena_estrellas?'Ver mi reseña':'Dejar una reseña'} <span aria-hidden="true">★</span></button>
+   {visible&&<Modal titulo={editar?'Calificar mi compra':'Tu reseña'} size="chico" className="pedido-resena-modal" busy={ocupado} onClose={cerrar} onSubmit={editar?guardar:undefined} error={error}
+    footer={editar?<AccionesModal onClose={cerrar} busy={ocupado} texto="Enviar reseña" cancelar="Más tarde" disabled={!estrellas}/>:<><button type="button" className="modal-btn-secundario" onClick={cerrar}>Cerrar</button><button type="button" className="modal-btn-primario" onClick={()=>{S(p.resena_estrellas||0);C(p.resena_comentario||'');E(true)}}>Editar reseña</button></>}>
+    <section className="pedido-resena">
+     {editar?<><h3>¿Qué te pareció tu compra?</h3><div className="resena-estrellas" role="group" aria-label="Calificación">{[1,2,3,4,5].map(n=><button key={n} type="button" disabled={ocupado} aria-label={`${n} de 5 estrellas`} aria-pressed={n===estrellas} onClick={()=>S(n)}>{n<=estrellas?'★':'☆'}</button>)}</div>
+      <p>{['Seleccioná una calificación','Muy mala','Mala','Regular','Muy buena','Excelente'][estrellas]}</p><label>Comentario (opcional)<textarea value={comentario} maxLength={500} rows={3} disabled={ocupado} onChange={e=>C(e.target.value)}/></label><small>{comentario.length}/500</small>
+     </>:<><Estrellas valor={p.resena_estrellas}/><p>{p.resena_comentario}</p></>}
+    </section>
+   </Modal>}
+ </>
 }

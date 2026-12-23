@@ -1389,9 +1389,13 @@
 .contacto-vendedores-lista { display:grid; gap:8px; }
 .contacto-vendedores-lista a { display:grid; gap:4px; padding:9px 12px; text-decoration:none; background:white; color:#405532; border:1px solid #cbd4bd; border-radius:8px; }
 .usuario-conectado { min-width:0; }
-#root .navbar button.nav-domicilio { background:transparent; border:0; padding:0; margin:0; font:inherit; color:#747f60; font-size:12px; text-align:inherit; max-width:clamp(120px,17vw,240px); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-#root .navbar button.nav-domicilio:hover { color:#405532; text-decoration:underline; }
-@media(max-width:500px){.buscador-domicilio .domicilio-campos {grid-template-columns:1fr}.registro-box{padding:22px}#root .navbar button.nav-domicilio{max-width:42vw}}
+#root .navbar button.nav-perfil { display:flex; flex-direction:column; align-items:flex-end; gap:3px; background:transparent; color:#405532; border:1px solid transparent; border-radius:9px; padding:6px 8px; margin:0; font:inherit; text-align:inherit; max-width:clamp(120px,18vw,245px); min-width:0; }
+#root .navbar button.nav-perfil :is(strong,small) { display:block; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#root .navbar button.nav-perfil small { color:#747f60; font-size:12px; }
+#root .navbar button.nav-perfil:hover,#root .navbar button.nav-perfil[aria-current=page] { background:#edf0e3; border-color:#dce2ce; }
+#root .navbar button.nav-perfil:hover small { color:#405532; text-decoration:underline; }
+@media(max-width:600px){#root .navbar button.nav-perfil{align-items:flex-start;max-width:42vw;padding:4px 5px}}
+@media(max-width:500px){.buscador-domicilio .domicilio-campos {grid-template-columns:1fr}.registro-box{padding:22px}}
 
 /* Cantidades independientes: catálogo suma, carrito edita la cantidad final. */
 .tienda-variante-en-carrito { color:#60764a; font-size:11px; font-weight:650; }
@@ -1402,3 +1406,55 @@
 #root .carrito-modal .carrito-cantidad input { box-sizing:border-box; width:42px; height:34px; min-width:0; padding:0 2px; text-align:center; color:#3e542b; font-size:14px; background:#fff; border:0; border-inline:1px solid #e0e5d3; border-radius:0; appearance:textfield; }
 .carrito-cantidad input::-webkit-inner-spin-button,.carrito-cantidad input::-webkit-outer-spin-button { appearance:none; margin:0; }
 #root .carrito-modal .carrito-cantidad :is(button,input):focus-visible { outline:2px solid #829653; outline-offset:-2px; }
+
+
+/* Mis pedidos: tarjetas compactas, panel desplazable y acciones siempre accesibles. */
+.contenido.cliente-pedidos-pagina { width:100%; padding:18px 26px 20px; }
+.cliente-pedidos-pagina .admin-listado-titulo { margin-bottom:10px; }
+.cliente-pedidos-pagina .admin-listado-aviso { margin:0 0 10px; padding:9px 12px; flex-shrink:0; }
+.cliente-pedidos-pagina .admin-listado-controles { padding:10px 14px; }
+#root .cliente-pedidos-pagina .admin-listado-controles select { min-height:38px; padding:7px 10px; font-size:13px; }
+.cliente-pedidos-pagina .admin-listado-controles button { font-size:13px; padding:8px 12px; }
+.cliente-pedidos-pagina .admin-listado-scroll { background:#f5f5ec; }
+.mis-pedidos-vacio { margin:0; padding:24px; text-align:center; color:#687058; }
+.cliente-pedidos-pagina .mis-pedidos-lista { grid-template-columns:repeat(2,minmax(0,1fr)); align-items:stretch; max-width:none; gap:12px; padding:12px; margin:0; }
+.cliente-pedidos-pagina .mis-pedido-card { display:flex; flex-direction:column; gap:11px; padding:14px; border-radius:12px; box-shadow:0 2px 8px #405b3108; }
+.cliente-pedidos-pagina .mis-pedido-cabecera { align-items:flex-start; padding-bottom:8px; gap:7px; flex-wrap:wrap; }
+.mis-pedido-cabecera > div { min-width:0; }
+.cliente-pedidos-pagina .mis-pedido-cabecera small { margin-top:3px; font-size:11px; line-height:1.35; }
+.cliente-pedidos-pagina .mis-pedido-cabecera .envios-estado { font-size:11px; padding:4px 8px; }
+.cliente-pedidos-pagina .mis-pedido-progreso li { gap:5px; }
+.cliente-pedidos-pagina .mis-pedido-progreso li:not(:first-child)::before { top:14px; height:2px; }
+.cliente-pedidos-pagina .mis-pedido-icono { width:30px; height:30px; }
+.cliente-pedidos-pagina .mis-pedido-icono svg { width:16px; height:16px; }
+.cliente-pedidos-pagina .mis-pedido-etapa { font-size:11px; line-height:1.2; }
+.cliente-pedidos-pagina .mis-pedido-cancelado { min-height:48px; font-size:12px; border-radius:7px; padding:8px 10px; margin:0; background:#fff2ed; overflow-wrap:anywhere; }
+.cliente-pedidos-pagina .mis-pedido-cancelado p { margin:4px 0 0; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; white-space:pre-wrap; }
+.mis-pedido-pie { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin-top:auto; padding-top:9px; border-top:1px solid #dedfd5; }
+.cliente-pedidos-pagina .mis-pedido-total { display:grid; gap:2px; padding:0; border:0; }
+.mis-pedido-total small { color:#687058; font-size:11px; }
+.cliente-pedidos-pagina .mis-pedido-total strong:last-child { font-size:19px; }
+.mis-pedido-acciones { display:flex; justify-content:flex-end; align-items:center; flex-wrap:wrap; gap:5px; }
+.cliente-pedidos-pagina .mis-pedido-acciones button { width:auto; min-height:34px; margin:0; padding:6px 9px; font-size:12px; gap:6px; }
+.cliente-pedidos-pagina .mis-pedido-acciones .mis-pedido-detalle:not(.mis-pedido-resena) { background:#3e542b; color:white; border-color:#3e542b; }
+.cliente-pedidos-pagina .mis-pedido-acciones .mis-pedido-resena { background:#f5f1e4; color:#405532; }
+.cliente-pedidos-pagina .mis-pedido-acciones .mis-pedido-resena span { color:#a66f0b; }
+#root .pedido-resena-modal .pedido-resena { border:0; box-shadow:none; padding:0; margin:0; }
+#root .pedido-resena-modal .resena-estrellas button { background:transparent; border:0; color:#a66f0b; min-width:34px; padding:4px; }
+#root .pedido-resena-modal .resena-estrellas button:hover { background:#f4e6c9; }
+#root .pedido-resena-modal .pedido-resena label { text-align:left; }
+#root .pedido-resena-modal .pedido-resena small { display:block; text-align:right; }
+@media(min-width:761px) and (min-height:620px) {
+  #root:has(> .cliente-pedidos-pagina) { display:flex; flex-direction:column; height:100dvh; }
+  #root:has(> .cliente-pedidos-pagina) > :is(.navbar,.carrito-aviso) { flex-shrink:0; }
+  #root > .cliente-pedidos-pagina { display:flex; flex-direction:column; flex:1 1 auto; min-height:0; margin:0 auto; }
+  .cliente-pedidos-pagina .admin-listado { flex:1 1 auto; }
+  .cliente-pedidos-pagina .admin-listado-scroll { max-height:none; }
+}
+@media(max-width:760px) {
+  .contenido.cliente-pedidos-pagina { padding:14px 12px; }
+  .cliente-pedidos-pagina .mis-pedidos-lista { grid-template-columns:1fr; padding:8px; gap:8px; }
+  .cliente-pedidos-pagina .mis-pedido-card { padding:11px; gap:9px; }
+  .cliente-pedidos-pagina .admin-listado-scroll { max-height:53dvh; }
+  .cliente-pedidos-pagina .mis-pedido-total strong:last-child { font-size:17px; }
+}
