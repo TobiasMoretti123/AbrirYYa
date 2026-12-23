@@ -19,7 +19,7 @@ import MiPerfil from './pages/MiPerfil'
 import { actualizarPerfil } from './services/usuarioService'
 import Carrito from './components/Carrito'
 import { crearPedido } from './services/pedidoService'
-import { guardarLineaCarrito } from './utils/tienda'
+import { agregarLineaCarrito, modificarCantidadCarrito, cantidadRestanteCarrito } from './utils/tienda'
 
 const betaPrivada = import.meta.env.VITE_REGISTRO_PUBLICO !== 'true'
 
@@ -46,12 +46,19 @@ function App() {
   }
   function agregarProducto(v,cantidad) {
     if (comprando || !usuarioActual || usuarioActual.esAdministrador) return false
-    if (guardarLineaCarrito(carrito,v,cantidad) === carrito) {
-      setAvisoCompra('No se pudo agregar el producto. Revisá la cantidad y el límite de productos del carrito.')
+    const nuevo = agregarLineaCarrito(carrito,v,cantidad)
+    if (nuevo === carrito) {
+      setAvisoCompra(cantidadRestanteCarrito(carrito,v?.p?.id)===0?'Alcanzaste el límite de esta presentación o del carrito. Podés editarlo desde el carrito.':'No se pudo agregar esa cantidad. Revisá las unidades disponibles para agregar.')
       return false
     }
-    cambiarCarrito(a => guardarLineaCarrito(a,v,cantidad))
-    setAvisoCompra(`${v.v.nombre}: ${cantidad} unidad(es) en el carrito.`)
+    cambiarCarrito(a => agregarLineaCarrito(a,v,cantidad))
+    const acumuladas=nuevo.find(p=>p.id===v.p.id).cantidad
+    setAvisoCompra(`${v.v.nombre}: agregaste ${cantidad} ${Number(cantidad)===1?'unidad':'unidades'}. ${acumuladas} de esta presentación en el carrito.`)
+    return true
+  }
+  function cambiarCantidadProducto(id,cantidad) {
+    if (comprando || !usuarioActual || usuarioActual.esAdministrador || modificarCantidadCarrito(carrito,id,cantidad)===carrito) return false
+    cambiarCarrito(a=>modificarCantidadCarrito(a,id,cantidad))
     return true
   }
   function quitarProducto(id) {
@@ -183,7 +190,7 @@ function App() {
   return <>
     <Menu usuario={usuarioActual} pagina={paginaSegura} onNavigate={setPagina} onLogout={handleLogout} cantidadCarrito={carrito.reduce((s,p)=>s+p.cantidad,0)} onCarrito={()=>setCarritoAbierto(true)} />
     {avisoCompra && <p className="carrito-aviso" role="status">{avisoCompra}</p>}
-    {!usuarioActual.esAdministrador && carritoAbierto && <Carrito usuario={usuarioActual} onGuardarDomicilio={guardarPerfil} items={carrito} onQuitar={quitarProducto} onCerrar={()=>setCarritoAbierto(false)} onSeguirComprando={()=>{setCarritoAbierto(false);setPagina('productos')}} onComprar={comprar} ocupado={comprando} error={errorCompra} />}
+    {!usuarioActual.esAdministrador && carritoAbierto && <Carrito usuario={usuarioActual} onGuardarDomicilio={guardarPerfil} items={carrito} onQuitar={quitarProducto} onCambiarCantidad={cambiarCantidadProducto} onCerrar={()=>setCarritoAbierto(false)} onSeguirComprando={()=>{setCarritoAbierto(false);setPagina('productos')}} onComprar={comprar} ocupado={comprando} error={errorCompra} />}
     {contenido[paginaSegura] ?? contenido.inicio}
     {error && <p className="error">{error}</p>}
   </>

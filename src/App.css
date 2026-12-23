@@ -1392,3 +1392,13 @@
 #root .navbar button.nav-domicilio { background:transparent; border:0; padding:0; margin:0; font:inherit; color:#747f60; font-size:12px; text-align:inherit; max-width:clamp(120px,17vw,240px); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 #root .navbar button.nav-domicilio:hover { color:#405532; text-decoration:underline; }
 @media(max-width:500px){.buscador-domicilio .domicilio-campos {grid-template-columns:1fr}.registro-box{padding:22px}#root .navbar button.nav-domicilio{max-width:42vw}}
+
+/* Cantidades independientes: catálogo suma, carrito edita la cantidad final. */
+.tienda-variante-en-carrito { color:#60764a; font-size:11px; font-weight:650; }
+.tienda-card .tienda-total-card>span { font-size:12px; }
+.carrito-cantidad { display:grid; grid-template-columns:32px 42px 32px; width:max-content; align-items:center; border:1px solid #cbd3b9; border-radius:8px; overflow:hidden; background:white; margin-top:8px; }
+#root .carrito-modal .carrito-cantidad button { height:34px; width:32px; min-width:0; margin:0; padding:0; border:0; border-radius:0; background:#edf2e3; color:#3e542b; font-size:19px; line-height:1; box-shadow:none; }
+#root .carrito-modal .carrito-cantidad button:disabled { opacity:.5; }
+#root .carrito-modal .carrito-cantidad input { box-sizing:border-box; width:42px; height:34px; min-width:0; padding:0 2px; text-align:center; color:#3e542b; font-size:14px; background:#fff; border:0; border-inline:1px solid #e0e5d3; border-radius:0; appearance:textfield; }
+.carrito-cantidad input::-webkit-inner-spin-button,.carrito-cantidad input::-webkit-outer-spin-button { appearance:none; margin:0; }
+#root .carrito-modal .carrito-cantidad :is(button,input):focus-visible { outline:2px solid #829653; outline-offset:-2px; }

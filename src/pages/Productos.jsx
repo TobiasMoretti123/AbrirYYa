@@ -5,7 +5,7 @@ import { cargarCatalogo, imagenUrl, moneda, precioVigente } from '../services/pr
 import { mensajeError } from '../utils/mensajesError'
 import {
   agruparTienda, filtrarTienda, ordenarVariantes, varianteInicial, varianteAlCambiarCorte,
-  cantidadValida, importeCantidad, subtotalCarrito, MAX_CANTIDAD
+  cantidadValida, importeCantidad, subtotalCarrito, cantidadRestanteCarrito, MAX_CANTIDAD
 } from '../utils/tienda'
 
 function FotoProducto({ ruta, nombre, referencia }) {
@@ -27,10 +27,7 @@ function FotoProducto({ ruta, nombre, referencia }) {
 }
 
 export function ProductoCard({ vegetal, variantes, onAgregar, carrito = [], preferirOferta = false, ocupado = false }) {
-  const [inicial] = useState(()=>{
-    const enCarrito = variantes.find(v=>carrito.some(p=>p.id===v.p.id) && (!preferirOferta || v.r.base>v.r.precio))
-    return enCarrito ?? varianteInicial(variantes,preferirOferta)
-  })
+  const inicial = varianteInicial(variantes,preferirOferta)
   const [corteId,setCorteId] = useState(inicial?.c.id ?? '')
   const [peso,setPeso] = useState(clavePresentacion(inicial?.r))
   const [edicion,setEdicion] = useState(null)
@@ -43,22 +40,27 @@ export function ProductoCard({ vegetal, variantes, onAgregar, carrito = [], pref
   const existente = carrito.find(p=>p.id===seleccionado?.p.id)
   const idsVariantes = new Set(variantes.map(v=>v.p.id))
   const unidadesGuardadas = carrito.filter(p=>idsVariantes.has(p.id)).reduce((s,p)=>s+p.cantidad,0)
-  const cantidad = edicion?.id===seleccionado?.p.id ? edicion.valor : (existente?.cantidad ?? 1)
-  const valida = cantidadValida(cantidad)
+  const cantidad = edicion && edicion.id===seleccionado?.p.id ? edicion.valor : 1
+  const restantes = onAgregar ? cantidadRestanteCarrito(carrito,seleccionado?.p.id) : MAX_CANTIDAD
+  const valida = cantidadValida(cantidad) && Number(cantidad)<=restantes
   const total = seleccionado && valida ? importeCantidad(seleccionado.r.precio,cantidad) : null
   const antes = seleccionado && valida ? importeCantidad(seleccionado.r.base,cantidad) : null
   const descuento = seleccionado?.r.base > seleccionado?.r.precio
   const ofertaDisponible = variantes.some(v=>v.r.base>v.r.precio)
   const fotoReferencia = !corte?.imagen
   const foto = corte?.imagen || cortes.find(c=>c.imagen)?.imagen
-  const guardado = !!existente && valida && Number(cantidad)===existente.cantidad && Number(existente.precio)===seleccionado?.r.precio && Number(existente.precioOriginal ?? existente.precio)===seleccionado?.r.base
   const actualizarCantidad = valor => setEdicion({id:seleccionado?.p.id,valor})
   const cambiarCorte = id => {
     const variante = varianteAlCambiarCorte(variantes,id,clavePresentacion(seleccionado?.r))
     setCorteId(id); setPeso(clavePresentacion(variante?.r)); setEdicion(null)
   }
   const guardar = () => {
-    if (seleccionado && valida && !guardado && !ocupado && onAgregar(seleccionado,Number(cantidad)) !== false) setEdicion(null)
+    if (seleccionado && valida && !ocupado && onAgregar(seleccionado,Number(cantidad)) !== false) {
+      // Volver al corte/presentación sugeridos y a 1 unidad; el carrito queda intacto.
+      setCorteId(inicial?.c.id ?? '')
+      setPeso(clavePresentacion(inicial?.r))
+      setEdicion(null)
+    }
   }
   return <article className="tienda-card">
     <div className="tienda-imagen">
@@ -74,21 +76,22 @@ export function ProductoCard({ vegetal, variantes, onAgregar, carrito = [], pref
         <label>{unidadPresentacion(seleccionado?.r)==='personas'?'Personas':'Peso'}<select value={clavePresentacion(seleccionado?.r)} disabled={ocupado || presentaciones.length<=1} onChange={e=>{setPeso(e.target.value);setEdicion(null)}}>{presentaciones.map(v=><option key={v.p.id} value={clavePresentacion(v.r)}>{etiquetaPresentacion(clavePresentacion(v.r))}{v.r.base>v.r.precio?' · Oferta':''}</option>)}</select></label>
       </div>
       {onAgregar && <div className="tienda-cantidad-fila">
-        <span>Cantidad</span>
+        <span>Cantidad a agregar</span>
         <div className="tienda-cantidad" role="group" aria-label={`Cantidad de ${vegetal.nombre}`}>
-          <button type="button" aria-label={`Restar una unidad de ${vegetal.nombre}`} disabled={ocupado || Number(cantidad)<=1} onClick={()=>actualizarCantidad(Math.max(1,Math.min(MAX_CANTIDAD,Math.trunc(Number(cantidad)||1)-1)))}>−</button>
-          <input type="number" min="1" max={MAX_CANTIDAD} step="1" inputMode="numeric" aria-label={`Cantidad de ${vegetal.nombre}`} disabled={ocupado} value={cantidad} onChange={e=>actualizarCantidad(e.target.value)}/>
-          <button type="button" aria-label={`Sumar una unidad de ${vegetal.nombre}`} disabled={ocupado || Number(cantidad)>=MAX_CANTIDAD} onClick={()=>actualizarCantidad(Math.max(1,Math.min(MAX_CANTIDAD,Math.trunc(Number(cantidad)||0)+1)))}>+</button>
+          <button type="button" aria-label={`Restar una unidad de ${vegetal.nombre}`} disabled={ocupado || restantes===0 || Number(cantidad)<=1} onClick={()=>actualizarCantidad(Math.max(1,Math.min(restantes,Math.trunc(Number(cantidad)||1)-1)))}>−</button>
+          <input type="number" min="1" max={Math.max(1,restantes)} step="1" inputMode="numeric" aria-label={`Cantidad de ${vegetal.nombre}`} disabled={ocupado || restantes===0} value={cantidad} onChange={e=>actualizarCantidad(e.target.value)}/>
+          <button type="button" aria-label={`Sumar una unidad de ${vegetal.nombre}`} disabled={ocupado || restantes===0 || Number(cantidad)>=restantes} onClick={()=>actualizarCantidad(Math.max(1,Math.min(restantes,Math.trunc(Number(cantidad)||0)+1)))}>+</button>
         </div>
       </div>}
+      {onAgregar && variantes.length>1 && existente && <small className="tienda-variante-en-carrito">{existente.cantidad} de esta presentación en el carrito</small>}
       <div className="tienda-precio" aria-live="polite">
         <div className="tienda-precio-unitario">{seleccionado ? <>{descuento&&<del>{moneda(seleccionado.r.base)}</del>}<span>{moneda(seleccionado.r.precio)} / unidad</span></> : 'Sin precio disponible'}</div>
-        <div className="tienda-total-card"><span>{onAgregar?'Total':'Precio'}</span><strong>{total==null?'—':moneda(total)}</strong></div>
+        <div className="tienda-total-card"><span>{onAgregar?'Subtotal a agregar':'Precio'}</span><strong>{total==null?'—':moneda(total)}</strong></div>
         {descuento && valida && <small className="tienda-ahorro">Ahorrás {moneda(antes-total)}</small>}
-        {onAgregar && !valida && <small className="tienda-error-cantidad">Ingresá de 1 a 99 unidades.</small>}
+        {onAgregar && !valida && <small className="tienda-error-cantidad">{restantes===0?'Límite alcanzado. Editá el carrito.':`Ingresá de 1 a ${restantes} ${restantes===1?'unidad':'unidades'}.`}</small>}
       </div>
-      {onAgregar && <button type="button" className={`tienda-agregar ${guardado?'tienda-agregado':''}`} disabled={!seleccionado || !valida || guardado || ocupado} onClick={guardar}>
-        {guardado?'✓ En el carrito':existente?'Actualizar carrito':'+ Agregar al carrito'}
+      {onAgregar && <button type="button" className="tienda-agregar" disabled={!seleccionado || !valida || ocupado} onClick={guardar}>
+        + Agregar al carrito
       </button>}
     </div>
   </article>

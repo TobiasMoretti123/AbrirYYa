@@ -6,8 +6,8 @@ import ContactosVendedores from './ContactosVendedores'
 import {supabase} from '../services/supabase'
 import { moneda, imagenUrl } from '../services/productoService'
 import { normalizarMinimoEnvioGratis } from '../utils/envios'
-import { importeCantidad, subtotalCarrito } from '../utils/tienda'
-export default function Carrito({usuario,onGuardarDomicilio,items,onQuitar,onCerrar,onSeguirComprando,onComprar,ocupado,error}) {
+import { importeCantidad, subtotalCarrito, cantidadValida, MAX_CANTIDAD } from '../utils/tienda'
+export default function Carrito({usuario,onGuardarDomicilio,items,onQuitar,onCambiarCantidad,onCerrar,onSeguirComprando,onComprar,ocupado,error}) {
  const total=subtotalCarrito(items)
  const [metodo,M]=useState('envio'),[dir,D]=useState({direccion:usuario.direccion||'',referencias:usuario.referencias||'',domicilioBusqueda:usuario.domicilioBusqueda??null}),[q,Q]=useState(null),[busy,B]=useState(false),[err,E]=useState('')
  const [ahora,setAhora]=useState(Date.now)
@@ -58,11 +58,17 @@ export default function Carrito({usuario,onGuardarDomicilio,items,onQuitar,onCer
    {!!items.length&&<button type="button" className="modal-btn-primario" disabled={ocupado||busy||!valida} onClick={()=>{if(Date.parse(q.vence)<=Date.now()){setAhora(Date.now());return}onComprar(q.id,metodo)}}>{ocupado?'Registrando pedido...':'Confirmar compra'}</button>}
  </>
  return <Modal titulo="Mi carrito" size="carrito" className="carrito-modal" onClose={onCerrar} busy={ocupado} footer={acciones} error={error}>
- <p className="carrito-secundario">{cantidad} unidades en tu carrito{cantidad>0&&<> · Para cambiar cantidades, volvé a Comprar.</>}</p>
+ <p className="carrito-secundario">{cantidad} {cantidad===1?'unidad':'unidades'} en tu carrito</p>
  {!items.length?<p>Tu carrito está vacío. ¡Elegí tus vegetales favoritos!</p>:items.map(p=><article className="carrito-item" key={p.id}>
  {p.imagen?<img className="carrito-foto" src={imagenUrl(p.imagen)} alt=""/>:<div className="carrito-foto carrito-placeholder" aria-hidden="true">🌿</div>}
- <div className="carrito-datos"><strong>{p.nombre}</strong><p>{p.corte==='Mix'?'Mezcla':p.corte} · {etiquetaPresentacion(clavePresentacion(p))}</p><small>{p.cantidad} {p.cantidad===1?'unidad':'unidades'} × {moneda(p.precio)}</small></div>
- <div className="carrito-subtotal">{p.precioOriginal>p.precio && <del className="oferta-original">{moneda(importeCantidad(p.precioOriginal,p.cantidad))}</del>}<strong>{moneda(importeCantidad(p.precio,p.cantidad))}</strong><button type="button" className="carrito-quitar" disabled={ocupado} onClick={()=>onQuitar(p.id)} aria-label={`Quitar ${p.nombre}`}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M3 6h18M8 6V3h8v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg></button></div>
+ <div className="carrito-datos"><strong>{p.nombre}</strong><p>{p.corte==='Mix'?'Mezcla':p.corte} · {etiquetaPresentacion(clavePresentacion(p))}</p><small>{moneda(p.precio)} / unidad</small>
+ {onCambiarCantidad&&<div className="carrito-cantidad" role="group" aria-label={`Cantidad en carrito de ${p.nombre}, ${p.corte}, ${etiquetaPresentacion(clavePresentacion(p))}`}>
+ <button type="button" disabled={ocupado||p.cantidad<=1} aria-label={`Restar una unidad de ${p.nombre}, ${p.corte}, ${etiquetaPresentacion(clavePresentacion(p))}`} onClick={()=>onCambiarCantidad(p.id,p.cantidad-1)}>−</button>
+ <input type="number" min="1" max={MAX_CANTIDAD} step="1" inputMode="numeric" aria-label={`Unidades en carrito de ${p.nombre}, ${p.corte}, ${etiquetaPresentacion(clavePresentacion(p))}`} disabled={ocupado} value={p.cantidad} onFocus={e=>e.target.select()} onChange={e=>{if(cantidadValida(e.target.value))onCambiarCantidad(p.id,Number(e.target.value))}}/>
+ <button type="button" disabled={ocupado||p.cantidad>=MAX_CANTIDAD} aria-label={`Sumar una unidad de ${p.nombre}, ${p.corte}, ${etiquetaPresentacion(clavePresentacion(p))}`} onClick={()=>onCambiarCantidad(p.id,p.cantidad+1)}>+</button>
+ </div>}
+ </div>
+ <div className="carrito-subtotal">{p.precioOriginal>p.precio && <del className="oferta-original">{moneda(importeCantidad(p.precioOriginal,p.cantidad))}</del>}<strong>{moneda(importeCantidad(p.precio,p.cantidad))}</strong><button type="button" className="carrito-quitar" disabled={ocupado} onClick={()=>onQuitar(p.id)} aria-label={`Quitar ${p.nombre}, ${p.corte}, ${etiquetaPresentacion(clavePresentacion(p))}`}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M3 6h18M8 6V3h8v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg></button></div>
  </article>)}
  {!!items.length&&<>{ahorro>0.005 && <div className="carrito-resumen-oferta"><div><span>Subtotal sin descuentos</span><span>{moneda(subtotal)}</span></div><div className="oferta-ahorro"><span>Descuentos aplicados</span><strong>− {moneda(ahorro)}</strong></div></div>}<div className="envio-config envio-carrito">
  <label>Método de entrega<select disabled={ocupado} value={metodo} onChange={e=>cambiarMetodo(e.target.value)}><option value="envio">Envío a domicilio</option><option value="coordinar">Coordinar con el vendedor</option></select></label>

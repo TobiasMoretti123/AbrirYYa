@@ -69,8 +69,8 @@ export function varianteAlCambiarCorte(variantes, corte, peso) {
   return elegibles.find(v=>clavePresentacion(v.r)===(String(peso).includes(':')?peso:`gramos:${peso}`)) ?? elegibles[0]
 }
 
-// La cantidad seleccionada es la cantidad final de esa presentación, no
-// una suma accidental cada vez que se pulsa el botón.
+// Construye o reemplaza una línea con la cantidad final indicada.
+// La tienda utiliza agregarLineaCarrito; editar el carrito usa modificarCantidadCarrito.
 export function guardarLineaCarrito(items, variante, cantidad) {
   if (!variante?.p?.id || !cantidadValida(cantidad) || !Number.isFinite(Number(variante.r?.precio)) || Number(variante.r.precio)<0) return items
   const id = variante.p.id
@@ -78,4 +78,28 @@ export function guardarLineaCarrito(items, variante, cantidad) {
   if (!existe && items.length >= MAX_VARIANTES) return items
   const linea = {id,nombre:variante.v.nombre,corte:variante.c.corte,peso:variante.r.peso,unidad_presentacion:variante.r.unidad_presentacion,valor_presentacion:variante.r.valor_presentacion,precio:Number(variante.r.precio),precioOriginal:Number(variante.r.base),imagen:variante.c.imagen,cantidad:Number(cantidad)}
   return existe ? items.map(p=>p.id===id?linea:p) : [...items,linea]
+}
+
+// Cantidad adicional disponible para una variante, respetando el límite del RPC.
+export function cantidadRestanteCarrito(items,id) {
+  const actual=items.find(p=>p.id===id)
+  if(!actual) return items.length>=MAX_VARIANTES?0:MAX_CANTIDAD
+  return Math.max(0,MAX_CANTIDAD-Number(actual.cantidad))
+}
+
+// Cada clic en Agregar suma las unidades pedidas a esa misma variante.
+// Corte y presentación diferentes tienen IDs distintos y líneas separadas.
+export function agregarLineaCarrito(items,variante,cantidad) {
+  if(!variante?.p?.id || !cantidadValida(cantidad) || Number(cantidad)>cantidadRestanteCarrito(items,variante.p.id)) return items
+  const anterior=items.find(p=>p.id===variante.p.id)
+  return guardarLineaCarrito(items,variante,Number(anterior?.cantidad??0)+Number(cantidad))
+}
+
+// En el carrito, en cambio, el control representa la cantidad FINAL.
+// No modifica ni inventa precios ni crea una variante que no exista.
+export function modificarCantidadCarrito(items,id,cantidad) {
+  if(!cantidadValida(cantidad)) return items
+  const anterior=items.find(p=>p.id===id)
+  if(!anterior || anterior.cantidad===Number(cantidad)) return items
+  return items.map(p=>p.id===id?{...p,cantidad:Number(cantidad)}:p)
 }
