@@ -5,6 +5,7 @@ import Modal, { AccionesModal } from '../components/Modal'
 import {cargarPedidos,cargarMisPedidos,cambiarEstadoPedido,ocultarPedidoCancelado,guardarResena} from '../services/pedidoService'
 import {moneda} from '../services/productoService'
 import PanelListado from '../components/PanelListado'
+import ConfigEnvios from './ConfigEnvios'
 import { etiquetaMetodoEntrega } from '../utils/envios'
 import {numeroPedido, filtrarPedidosAdmin, resumenCompra} from '../utils/listadosAdmin'
 const fechaPedido=p=>new Date(p.creado_en).toLocaleString('es-AR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:false})
@@ -17,7 +18,7 @@ export default function GestionEnvios({clienteId=null}) {
  const admin = !clienteId
  return <main className={`contenido gestion-productos envios-panel ${admin ? 'admin-listado-pagina envios-listado-pagina' : 'cliente-pedidos-pagina'}`}>
    <div className="admin-listado-titulo"><div><h1>{admin?'Gestión de envíos':'Mis pedidos'}</h1>
-   <p>{admin?'Administrá los pedidos de tus clientes.':'Consultá el estado de tus compras.'}</p></div></div>
+   <p>{admin?'Administrá los pedidos de tus clientes.':'Consultá el estado de tus compras.'}</p></div>{admin&&<ConfigEnvios/>}</div>
    <ListadoPedidos clienteId={clienteId}/>
  </main>
 }

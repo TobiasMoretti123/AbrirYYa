@@ -1,0 +1,25 @@
+/* Mantener el mismo diálogo y estilos de los ABM, sin editar App.css. */
+#root .envios-listado-pagina .tarifas-envio-acciones {
+ align-items:center; justify-content:flex-end; gap:8px;
+}
+#root .envios-listado-pagina .tarifas-envio-acciones > button {
+ background:#405b31; color:white; border:1px solid #405b31;
+ border-radius:9px; margin:0; padding:10px 15px; font-weight:700;
+ font-size:13px; min-height:40px;
+}
+#root .envios-listado-pagina .tarifas-envio-acciones > button:hover {background:#344c29}
+.tarifas-envio-confirmacion {font-size:12px;color:#405b31;font-weight:600}
+#root .tarifas-envio-modal .app-modal-body {display:grid;gap:14px}
+#root .tarifas-envio-modal .app-modal-body > p {margin:0;color:#687058}
+#root .tarifas-envio-modal .tarifa-promocion {grid-column:1/-1}
+#root .tarifas-envio-modal .tarifas-envio-campos input {font-variant-numeric:tabular-nums}
+.tarifas-envio-ejemplo {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:9px;
+ background:#f4f6ed;border:1px solid #dce2ce;border-radius:10px;padding:12px;color:#405b31;}
+.tarifas-envio-ejemplo > div {display:grid;gap:4px}
+.tarifas-envio-importe {font-size:clamp(16px,2.5vw,24px);font-variant-numeric:tabular-nums;overflow-wrap:anywhere;text-align:right}
+.tarifas-envio-regla {grid-column:1/-1;border-top:1px solid #dce2ce;padding-top:8px}
+#root .tarifas-envio-modal .tarifas-envio-validacion {font-size:13px;color:#a33c30}
+@media(max-width:480px) {
+ .tarifas-envio-ejemplo{grid-template-columns:1fr}
+ .tarifas-envio-importe{text-align:left}
+}
