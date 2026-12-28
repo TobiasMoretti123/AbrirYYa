@@ -2,25 +2,30 @@
 .about-story > .about-carrusel {
   width: 100%;
   min-width: 0;
-  aspect-ratio: 3 / 2;
+  position: relative;
+  aspect-ratio: 4 / 3;
   margin: 0;
   border-radius: 28px;
   overflow: hidden;
   background: #f0f0e1;
 }
-/* La foto completa se centra dentro de su marco, sin recortar ni deformar.
-   Se contempla también el contenedor del spinner del último parche. */
+/* Mismo recorte centrado de las tarjetas de la tienda, sin deformar la foto. */
 .about-carrusel .ayy-imagen {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   background: #e9eddf;
 }
 .about-carrusel > img, .about-carrusel .ayy-imagen > img {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
   height: 100%;
-  object-fit: contain;
-  object-position: center center;
+  min-height: 0;
+  object-fit: cover;
+  object-position: center;
 }
 .about-carrusel-vacio {
   display: grid;

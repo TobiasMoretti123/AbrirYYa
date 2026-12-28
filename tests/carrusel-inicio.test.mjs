@@ -101,9 +101,17 @@ test('Si no hay otras fotos, Sobre nosotras no repite las de Inicio', async () =
   const { productosCarruselSobreNosotras }=await import('../src/utils/carrusel.js')
   assert.deepEqual(productosCarruselSobreNosotras(catalogo(),(_,p,r)=>Number(r.precio)),[])
 })
-test('El encuadre de Sobre nosotras centra la foto completa, incluyendo el contenedor del spinner', () => {
-  const css=readFileSync(new URL('../src/styles/sobre-carrusel.css',import.meta.url),'utf8')
-  assert.match(css,/\.about-carrusel \.ayy-imagen > img/)
-  assert.match(css,/object-fit: contain/)
-  assert.match(css,/object-position: center center/)
+test('Ambos carruseles usan el mismo marco 4:3 y recorte centrado que las tarjetas de la tienda', () => {
+  const leer = ruta => readFileSync(new URL('../src/'+ruta,import.meta.url),'utf8')
+  assert.match(leer('App.css'),/\.tienda-foto\s*\{[^}]*aspect-ratio:\s*4\s*\/\s*3/)
+  for(const ruta of ['styles/portada-carrusel.css','styles/sobre-carrusel.css']){
+    const css = leer(ruta)
+    assert.match(css,/aspect-ratio:\s*4\s*\/\s*3/)
+    assert.match(css,/object-fit:\s*cover/)
+    assert.match(css,/object-position:\s*center/)
+    assert.match(css,/position:\s*absolute;\s*inset:\s*0/)
+    assert.match(css,/width:\s*100%;\s*height:\s*100%/)
+    assert.doesNotMatch(css,/object-fit:\s*contain/)
+  }
+  assert.doesNotMatch(leer('styles/portada-carrusel.css'),/height:\s*clamp/)
 })
