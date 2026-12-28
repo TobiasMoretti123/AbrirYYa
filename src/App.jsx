@@ -1,6 +1,9 @@
 import { mensajeError } from './utils/mensajesError'
-import { useCallback, useEffect, useState } from 'react'
-import { supabase } from './services/supabase'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { supabase, estadoRecuperacion, suscribirRecuperacion, finalizarRecuperacion } from './services/supabase'
+import { cerrarSesionPassword } from './services/passwordService'
+import { MENSAJE_PASSWORD_CAMBIADA } from './utils/passwords'
+import RestablecerPassword from './components/RestablecerPassword'
 import { obtenerPerfil, registrarCliente, iniciarSesion, cerrarSesion as cerrarSesionAuth } from './services/usuarioService'
 import { crearUsuarioDesdePerfil } from './models/Usuario'
 import Login from './components/Login'
@@ -14,6 +17,7 @@ import GestionEnvios from './pages/GestionEnvios'
 import GestionProductos from './pages/GestionProductos'
 import Estadisticas from './pages/Estadisticas'
 import './App.css'
+import './styles/passwords.css'
 import GestionComercial from './pages/GestionComercial'
 import MiPerfil from './pages/MiPerfil'
 import { actualizarPerfil } from './services/usuarioService'
@@ -24,6 +28,16 @@ import { agregarLineaCarrito, modificarCantidadCarrito } from './utils/tienda'
 const betaPrivada = import.meta.env.VITE_REGISTRO_PUBLICO !== 'true'
 
 function App() {
+  const recuperacion=useSyncExternalStore(suscribirRecuperacion,estadoRecuperacion)
+  const [mensajeLogin,setMensajeLogin]=useState('')
+  if(recuperacion.activa)return <RestablecerPassword usuarioId={recuperacion.usuarioId} onFinalizar={exito=>{
+    setMensajeLogin(exito?MENSAJE_PASSWORD_CAMBIADA:'')
+    finalizarRecuperacion()
+  }}/>
+  return <Aplicacion mensajeLogin={mensajeLogin} setMensajeLogin={setMensajeLogin}/>
+}
+
+function Aplicacion({mensajeLogin,setMensajeLogin}) {
   const [usuarioActual, setUsuarioActual] = useState(null)
   const [sesionCargada, setSesionCargada] = useState(false)
   const [mostrarRegistro, setMostrarRegistro] = useState(false)
@@ -81,45 +95,64 @@ function App() {
     setUsuarioActual(crearUsuarioDesdePerfil(perfil))
   }
 
+  const cargaPerfil = useRef(0)
   const cargarPerfil = useCallback(async (user) => {
+    const peticion=++cargaPerfil.current
     if (!user) {
       setUsuarioActual(null)
       return
     }
     const perfil = await obtenerPerfil(user.id)
-    setUsuarioActual(crearUsuarioDesdePerfil(perfil))
+    if(peticion===cargaPerfil.current)setUsuarioActual(crearUsuarioDesdePerfil(perfil))
   }, [])
 
   useEffect(() => {
     let activo = true
+    let versionEvento = 0
     supabase.auth.getSession().then(async ({ data, error: sessionError }) => {
       if (!activo) return
+      if (versionEvento>0) return
       if (sessionError) setError(mensajeError(sessionError, 'sesion'))
       try {
         await cargarPerfil(data.session?.user ?? null)
       } catch (err) {
-        setError(mensajeError(err, 'perfil'))
-        setUsuarioActual(null)
+        if(activo&&versionEvento===0){
+          setError(mensajeError(err, 'perfil'))
+          setUsuarioActual(null)
+        }
       } finally {
-        if (activo) setSesionCargada(true)
+        if (activo&&versionEvento===0) setSesionCargada(true)
       }
     })
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       // Diferimos la consulta para evitar ejecutar operaciones de red dentro del callback de Auth.
+      const version=++versionEvento
+      if (!session) {
+        ++cargaPerfil.current
+        if(activo){setUsuarioActual(null);setSesionCargada(true)}
+        return
+      }
       setTimeout(() => {
-        if (activo) cargarPerfil(session?.user ?? null).catch(err => setError(mensajeError(err, 'perfil')))
+        if (!activo || version!==versionEvento)return
+        cargarPerfil(session.user).catch(err=>{
+          if(activo&&version===versionEvento)setError(mensajeError(err, 'perfil'))
+        }).finally(()=>{
+          if(activo&&version===versionEvento)setSesionCargada(true)
+        })
       }, 0)
     })
 
     return () => {
       activo = false
+      ++cargaPerfil.current
       subscription.unsubscribe()
     }
   }, [cargarPerfil])
 
   async function handleLogin(email, password) {
     setError('')
+    setMensajeLogin('')
     const { user } = await iniciarSesion(email, password)
     await cargarPerfil(user)
   }
@@ -142,10 +175,21 @@ function App() {
       setError(mensajeError(err, 'sesion'))
       return
     }
+    ++cargaPerfil.current
     setUsuarioActual(null)
     setMostrarRegistro(false)
     setPagina('inicio')
     setCarritos({}); setCarritoAbierto(false); setSolicitud(null); setAvisoCompra(''); setErrorCompra('')
+  }
+
+  async function passwordCambiada() {
+    setMensajeLogin(MENSAJE_PASSWORD_CAMBIADA)
+    await cerrarSesionPassword('global')
+    ++cargaPerfil.current
+    setUsuarioActual(null)
+    setMostrarRegistro(false)
+    setPagina('inicio')
+    setCarritos({});setCarritoAbierto(false);setSolicitud(null);setAvisoCompra('');setErrorCompra('');setError('')
   }
 
   if (!sesionCargada) return <main className="contenido"><p>Cargando sesión...</p></main>
@@ -155,7 +199,7 @@ function App() {
   }
 
   if (!usuarioActual) {
-    return <><Login onLogin={handleLogin} onRegister={betaPrivada ? undefined : () => setMostrarRegistro(true)} />{error && <p className="error">{error}</p>}</>
+    return <><Login mensaje={mensajeLogin} onLogin={handleLogin} onRegister={betaPrivada ? undefined : () => setMostrarRegistro(true)} />{error && <p className="error">{error}</p>}</>
   }
 
  const paginasAdmin = ['usuarios', 'envios', 'gestion-productos', 'gestion-mixes', 'gestion-ofertas', 'precios', 'estadisticas', 'config-envios']
@@ -175,7 +219,7 @@ function App() {
     'gestion-ofertas': <GestionComercial key="ofertas" modo="ofertas" />,
     precios: <GestionComercial key="precios" modo="precios" />,
     estadisticas: <Estadisticas />,
-    perfil: !usuarioActual.esAdministrador ? <MiPerfil key={usuarioActual.id} usuario={usuarioActual} onGuardar={guardarPerfil}/> : null,
+    perfil: <MiPerfil key={usuarioActual.id} usuario={usuarioActual} onGuardar={guardarPerfil} onPasswordChanged={passwordCambiada}/>,
     nosotros: <SobreNosotros />,
   }
 

@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import DomicilioEditor from '../components/DomicilioEditor'
 import TelefonoField from '../components/TelefonoField'
+import SeguridadCuenta from '../components/SeguridadCuenta'
 import { formatearTelefono, separarTelefono, telefonoInternacional, telefonoValido } from '../utils/validaciones'
 import { mensajeError } from '../utils/mensajesError'
 
@@ -10,7 +11,7 @@ const datosDeUsuario = usuario => ({
   ...separarTelefono(usuario.telefono ?? ''),
 })
 
-export default function MiPerfil({usuario,onGuardar}){
+export default function MiPerfil({usuario,onGuardar,onPasswordChanged}){
   const [datos,D]=useState(()=>datosDeUsuario(usuario))
   const [edit,E]=useState(false),[busy,B]=useState(false),[msg,M]=useState('')
   const [error,X]=useState('')
@@ -46,6 +47,19 @@ export default function MiPerfil({usuario,onGuardar}){
     finally{guardando.current=false;B(false)}
   }
 
+  if(usuario.esAdministrador)return <main className="contenido envio-admin perfil-cliente">
+    <h1>Mi perfil</h1><p>Administrá la seguridad de tu cuenta.</p>
+    <section className="envio-panel">
+      <h2>Datos personales</h2>
+      <div className="perfil-campos">
+        <label>Nombre<input disabled value={usuario.nombre??''}/></label>
+        <label>Apellido<input disabled value={usuario.apellido??''}/></label>
+        <label>Correo electrónico<input disabled value={usuario.email??''}/></label>
+        <label>Rol<input disabled value="Administrador"/></label>
+      </div>
+    </section>
+    <SeguridadCuenta {...{usuario,onPasswordChanged}}/>
+  </main>
   return <main className="contenido envio-admin perfil-cliente">
     <h1>Mi perfil</h1><p>Administrá tus datos personales y tu domicilio habitual.</p>
     <form className="envio-panel" onSubmit={save}>
@@ -72,5 +86,6 @@ export default function MiPerfil({usuario,onGuardar}){
       {usuario.referencias&&<p>{usuario.referencias}</p>}
       {editarDomicilio?<DomicilioEditor value={usuario} onCancel={()=>S(false)} onSave={async d=>{await onGuardar(d);S(false)}}/>:<button type="button" disabled={edit||busy} onClick={()=>{M('');X('');S(true)}}>Modificar domicilio</button>}
     </section>
+    <SeguridadCuenta {...{usuario,onPasswordChanged}} disabled={edit||busy||editarDomicilio}/>
   </main>
 }
