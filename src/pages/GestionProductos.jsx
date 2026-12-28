@@ -1,3 +1,4 @@
+import IndicadorCarga from '../components/IndicadorCarga'
 import Modal, { AccionesModal } from '../components/Modal'
 import ImagenModal from '../components/ImagenModal'
 import PanelListado from '../components/PanelListado'
@@ -60,6 +61,7 @@ export default function GestionProductos() {
   const [error, setError] = useState('')
   const [mensaje, setMensaje] = useState('')
   const [cargando, setCargando] = useState(false)
+  const [intentoCarga, setIntentoCarga] = useState(0)
 
   async function cargar() {
     const resultado = await cargarCatalogo()
@@ -67,10 +69,12 @@ export default function GestionProductos() {
   }
 
   useEffect(() => {
-    cargar().catch(err =>
-      setError(mensajeError(err, 'productos'))
-    )
-  }, [])
+    let activo = true
+    setError('')
+    cargarCatalogo().then(catalogo => { if (activo) setData(catalogo) })
+      .catch(err => { if (activo) setError(mensajeError(err, 'productos')) })
+    return () => { activo = false }
+  }, [intentoCarga])
 
   function cambiar(campo, valor) {
     setForm(actual => ({
@@ -297,6 +301,7 @@ export default function GestionProductos() {
       <div className="admin-listado-titulo">
         <div><h1>Gestionar productos</h1><p>Vegetales y mezclas listas para cocinar en un solo catálogo.</p></div>
         <div className="admin-listado-acciones">
+          {cargando && !form && !eliminar && <IndicadorCarga compacto texto="Actualizando catálogo…" />}
           <button type="button" onClick={() => nuevoProducto('vegetal')} disabled={cargando || !data}>+ Nuevo vegetal</button>
           <button type="button" className="producto-editar" onClick={() => nuevoProducto('mix')} disabled={cargando || !data}>+ Nueva mezcla</button>
         </div>
@@ -310,11 +315,11 @@ export default function GestionProductos() {
           <label>Tipo<select value={categoria} onChange={e=>setCategoria(e.target.value)}><option value="todos">Todos</option><option value="vegetal">Vegetales</option><option value="mix">Mezclas</option></select></label>
           <label>Estado<select value={estado} onChange={e=>setEstado(e.target.value)}><option value="todos">Todos</option><option value="activo">Activos</option><option value="inactivo">Inactivos</option></select></label>
         </>}
-        resumen={<><strong>{vegetales.length} de {todos.length} productos</strong><span>{todos.length-cantidadMixes} vegetales · {cantidadMixes} mezclas</span></>}>
+        resumen={<><strong>{data ? <>{vegetales.length} de {todos.length} productos</> : error ? "Catálogo no disponible" : "Cargando catálogo"}</strong>{data&&<span>{todos.length-cantidadMixes} vegetales · {cantidadMixes} mezclas</span>}</>}>
         <table className="producto-tabla admin-listado-tabla admin-catalogo-tabla">
           <thead><tr><th scope="col">Producto</th><th scope="col">Tipo</th><th scope="col">Presentación</th><th scope="col">Precio desde</th><th scope="col">Estado</th><th scope="col">Acciones</th></tr></thead>
           <tbody>
-            {!data ? <tr><td colSpan={6}>{error ? 'No pudimos cargar el catálogo.' : 'Cargando productos…'}</td></tr>
+            {!data ? <tr><td colSpan={6}>{error ? <button type="button" onClick={()=>{setError('');setIntentoCarga(n=>n+1)}}>Reintentar carga</button> : <IndicadorCarga texto="Cargando productos…" />}</td></tr>
               : !vegetales.length ? <tr><td colSpan={6}>No encontramos productos.</td></tr>
               : vegetales.map(v => {
                 const mix = categoriaProducto(v) === 'mix'

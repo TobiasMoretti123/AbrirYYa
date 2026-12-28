@@ -1,3 +1,4 @@
+import IndicadorCarga from './components/IndicadorCarga'
 import { mensajeError } from './utils/mensajesError'
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { supabase, estadoRecuperacion, suscribirRecuperacion, finalizarRecuperacion } from './services/supabase'
@@ -123,6 +124,11 @@ function Aplicacion({mensajeLogin,setMensajeLogin}) {
       } finally {
         if (activo&&versionEvento===0) setSesionCargada(true)
       }
+    }).catch(err => {
+      if (activo && versionEvento===0) {
+        setError(mensajeError(err, 'sesion'))
+        setSesionCargada(true)
+      }
     })
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
@@ -130,7 +136,7 @@ function Aplicacion({mensajeLogin,setMensajeLogin}) {
       const version=++versionEvento
       if (!session) {
         ++cargaPerfil.current
-        if(activo){setUsuarioActual(null);setSesionCargada(true)}
+        if(activo){setUsuarioActual(null);setPagina('inicio');setSesionCargada(true)}
         return
       }
       setTimeout(() => {
@@ -154,6 +160,7 @@ function Aplicacion({mensajeLogin,setMensajeLogin}) {
     setError('')
     setMensajeLogin('')
     const { user } = await iniciarSesion(email, password)
+    setPagina('inicio')
     await cargarPerfil(user)
   }
 
@@ -162,6 +169,7 @@ function Aplicacion({mensajeLogin,setMensajeLogin}) {
     setError('')
     const resultado = await registrarCliente(datos)
     if (!resultado.session) return { confirmationRequired: true }
+    setPagina('inicio')
     await cargarPerfil(resultado.user)
     setMostrarRegistro(false)
     return resultado
@@ -192,7 +200,7 @@ function Aplicacion({mensajeLogin,setMensajeLogin}) {
     setCarritos({});setCarritoAbierto(false);setSolicitud(null);setAvisoCompra('');setErrorCompra('');setError('')
   }
 
-  if (!sesionCargada) return <main className="contenido"><p>Cargando sesión...</p></main>
+  if (!sesionCargada) return <main className="contenido ayy-carga-centrada"><IndicadorCarga texto="Cargando tu sesión…" /></main>
 
   if (!betaPrivada && mostrarRegistro && !usuarioActual) {
     return <><Registro onRegister={handleRegister} onCancel={() => setMostrarRegistro(false)} />{error && <p className="error">{error}</p>}</>

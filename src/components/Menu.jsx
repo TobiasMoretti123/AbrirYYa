@@ -1,8 +1,17 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import logo from '../assets/logo-abriryya.png'
+import IndicadorCarga from './IndicadorCarga'
 
 function Menu({ usuario, pagina, onNavigate, onLogout, cantidadCarrito, onCarrito }) {
   const [abierto, setAbierto] = useState(false)
+  const [cerrando, setCerrando] = useState(false)
+  const cierreEnCurso = useRef(false)
+  async function salir() {
+    if (cierreEnCurso.current) return
+    cierreEnCurso.current=true; setCerrando(true)
+    try { await onLogout() } finally { cierreEnCurso.current=false; setCerrando(false) }
+  }
+  const nav = useRef(null)
   useEffect(() => setAbierto(false), [pagina])
   const enlacesAdmin = [
     { id: 'usuarios', texto: 'Gestionar usuarios' },
@@ -17,15 +26,22 @@ function Menu({ usuario, pagina, onNavigate, onLogout, cantidadCarrito, onCarrit
     ...(!usuario.esAdministrador ? [{id:'pedidos',texto:'Mis pedidos'}] : []),
     { id: 'nosotros', texto: 'Sobre nosotras' },
   ]
-  const enlaces = [{ id: 'inicio', texto: 'Inicio' }, ...enlacesTienda]
+  function irAlInicio() {
+    setAbierto(false)
+    nav.current?.querySelectorAll('details[open]').forEach(d=>{d.open=false})
+    onNavigate('inicio')
+    window.scrollTo({top:0,behavior:'auto'})
+  }
 
   return (
     <header className="navbar">
       <button
         type="button"
         className="brand"
-        onClick={() => onNavigate('inicio')}
+        onClick={irAlInicio}
         aria-label="Ir al inicio"
+        title="Ir al inicio"
+        aria-current={pagina==='inicio'?'page':undefined}
       >
         <img src={logo} alt="" />
         <span>
@@ -35,11 +51,10 @@ function Menu({ usuario, pagina, onNavigate, onLogout, cantidadCarrito, onCarrit
       </button>
 
       <button type="button" className="nav-movil" aria-expanded={abierto} onClick={()=>setAbierto(!abierto)}>☰ Menú</button>
-      <nav className={`nav-links ${abierto?'nav-abierto':''}`} aria-label="Menú principal">
+      <nav ref={nav} className={`nav-links ${abierto?'nav-abierto':''}`} aria-label="Menú principal">
         {usuario.esAdministrador ? <>
-          <button className={`nav-enlace ${pagina==='inicio'?'activo':''}`} onClick={()=>{setAbierto(false);onNavigate('inicio')}}>Inicio</button>
           {[['Administración',enlacesAdmin],['Tienda',enlacesTienda]].map(([titulo,items])=><details className="nav-grupo" key={titulo}><summary className={`nav-enlace ${items.some(e=>e.id===pagina)?'activo':''}`}>{titulo} ▾</summary><div className="nav-desplegable">{items.map(e=><button key={e.id} className={`nav-enlace ${pagina===e.id?'activo':''}`} onClick={ev=>{ev.currentTarget.closest('details').open=false;setAbierto(false);onNavigate(e.id)}}>{e.texto}</button>)}</div></details>)}
-        </> : enlaces.map(e=><button key={e.id} className={`nav-enlace ${pagina===e.id?'activo':''}`} onClick={()=>{setAbierto(false);onNavigate(e.id)}}>{e.texto}</button>)}
+        </> : enlacesTienda.map(e=><button key={e.id} className={`nav-enlace ${pagina===e.id?'activo':''}`} onClick={()=>{setAbierto(false);onNavigate(e.id)}}>{e.texto}</button>)}
       </nav>
 
       <div className="nav-cuenta">
@@ -60,9 +75,9 @@ function Menu({ usuario, pagina, onNavigate, onLogout, cantidadCarrito, onCarrit
         <button
           type="button"
           className="boton-salir"
-          onClick={onLogout}
+          onClick={salir} disabled={cerrando}
         >
-          Cerrar sesión
+          {cerrando ? <IndicadorCarga compacto texto="Cerrando sesión…" /> : "Cerrar sesión"}
         </button>
       </div>
     </header>

@@ -1,3 +1,4 @@
+import IndicadorCarga from '../components/IndicadorCarga'
 import { useRef, useState } from 'react'
 import DomicilioEditor from '../components/DomicilioEditor'
 import TelefonoField from '../components/TelefonoField'
@@ -72,7 +73,7 @@ export default function MiPerfil({usuario,onGuardar,onPasswordChanged}){
       </div>
       <div className="perfil-acciones">
         {edit?<>
-          <button key="guardar" type="submit" className="envio-guardar" disabled={busy}>{busy?'Guardando…':'Guardar datos'}</button>
+          <button key="guardar" type="submit" className="envio-guardar" disabled={busy}>{busy?<IndicadorCarga compacto texto="Guardando…"/>:'Guardar datos'}</button>
           <button key="cancelar" type="button" disabled={busy} onClick={cancelar}>Cancelar</button>
         </>:<button key="editar" type="button" disabled={editarDomicilio} onClick={iniciarEdicion}>Editar datos personales</button>}
       </div>

@@ -1,3 +1,4 @@
+import IndicadorCarga from './IndicadorCarga'
 import { useRef, useState } from 'react'
 import Modal, { AccionesModal } from './Modal'
 import PasswordField from './PasswordField'
@@ -34,7 +35,7 @@ function CambiarPasswordModal({usuario,onClose,onPasswordChanged}) {
   }
   return <Modal titulo={guardada?'Contraseña actualizada':'Cambiar contraseña'} size="chico" className="password-modal"
     onClose={cerrar} busy={busy||guardada} onSubmit={guardar} noValidate error={error}
-    footer={guardada?<button type="submit" className="modal-btn-primario" disabled={busy}>{busy?'Cerrando sesión…':'Volver al login'}</button>
+    footer={guardada?<button type="submit" className="modal-btn-primario" disabled={busy}>{busy?<IndicadorCarga compacto texto="Cerrando sesión…"/>:'Volver al login'}</button>
       :<AccionesModal onClose={cerrar} busy={busy} texto="Cambiar contraseña" textoBusy="Guardando…"/>}>
     {guardada ? <p>La contraseña se guardó correctamente. Cerrá la sesión para volver a ingresar.</p> : <>
       <p>Por seguridad, te pediremos iniciar sesión nuevamente al terminar.</p>

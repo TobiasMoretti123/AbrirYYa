@@ -1,3 +1,4 @@
+import IndicadorCarga from '../components/IndicadorCarga'
 import { useEffect, useRef, useState } from 'react'
 import Modal, { AccionesModal } from '../components/Modal'
 import { obtenerTarifasEnvio, actualizarTarifasEnvio } from '../services/tarifasEnvioService'
@@ -53,7 +54,7 @@ export function TarifasEnvioModal({onClose,onGuardado}) {
   return <Modal titulo="Costos de envío" size="normal" className="tarifas-envio-modal" onClose={cerrar} busy={ocupado}
     onSubmit={guardar} noValidate error={error}
     footer={<AccionesModal onClose={cerrar} busy={ocupado} texto="Guardar tarifas" disabled={cargando||!cambiado||conflicto}/>}>
-    {cargando?<p role="status">Cargando tarifas vigentes…</p>:form&&vigente?<>
+    {cargando?<IndicadorCarga texto="Cargando tarifas vigentes…" />:form&&vigente?<>
       <p>Actualizá los importes del envío a domicilio. Los pedidos ya realizados conservan su precio.</p>
       <div className="modal-dos-columnas tarifas-envio-campos">
         {campos.map(([id,label])=><label key={id} className={id==='gratis_desde'?'tarifa-promocion':''}>

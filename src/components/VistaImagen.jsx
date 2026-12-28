@@ -1,3 +1,4 @@
+import ImagenConCarga from './ImagenConCarga'
 import { useEffect, useState } from 'react'
 import { imagenUrl } from '../services/productoService'
 export default function VistaImagen({ archivo, ruta, alt = 'Imagen del producto' }) {
@@ -9,5 +10,5 @@ export default function VistaImagen({ archivo, ruta, alt = 'Imagen del producto'
     return () => URL.revokeObjectURL(url)
   }, [archivo])
   const src = archivo ? preview : imagenUrl(ruta)
-  return src ? <img className="beta-imagen-preview" src={src} alt={alt} /> : <div className="producto-imagen-vacia">Sin imagen</div>
+  return src ? <ImagenConCarga variante="vista-previa" src={src} alt={alt} /> : <div className="producto-imagen-vacia">Sin imagen</div>
 }

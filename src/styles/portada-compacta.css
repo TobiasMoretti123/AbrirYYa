@@ -1,0 +1,67 @@
+/* Portada: se conservan la identidad visual y los estilos del resto de la app. */
+#root .landing-compacta .hero-abrir {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  min-height: 0; max-width: 1450px;
+  gap: clamp(22px,4vw,64px);
+  padding: clamp(22px,4vh,38px) clamp(24px,5vw,84px);
+}
+#root .landing-compacta .hero-copy h1 {
+  font-size: clamp(36px,4.4vw,68px); margin: 9px 0 14px;
+}
+#root .landing-compacta .hero-copy > p {
+  font-size: clamp(15px,1.3vw,18px); line-height: 1.55; margin: 0;
+}
+#root .landing-compacta .hero-copy .hero-actions { margin: 18px 0 12px; gap: 9px; }
+#root .landing-compacta .hero-actions :is(.btn-verde,.btn-claro) { padding: 10px 19px; font-size: 14px; }
+#root .landing-compacta .hero-copy .hero-saludo { font-size: 13px; margin: 0 0 10px; }
+#root .landing-compacta .hero-copy .hero-instagram { padding: 6px 12px 6px 6px; margin: 0; }
+#root .landing-compacta .hero-instagram-icono { width: 34px; height: 34px; flex-basis: 34px; }
+#root .landing-compacta .hero-instagram-icono svg { width: 20px; height: 20px; }
+.portada-carrusel {
+  min-width: 0; padding: 12px; background: #fffdf7;
+  border: 1px solid #dce2cb; border-radius: 20px; box-shadow: 0 8px 24px #405b3110;
+}
+.portada-carrusel-encabezado, .portada-carrusel-pie {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+}
+.portada-carrusel-encabezado { padding: 0 3px 10px; }
+.portada-carrusel-encabezado h2 { margin: 0; font-family: Georgia,serif; color: #405b31; font-size: clamp(17px,1.8vw,23px); }
+.portada-carrusel-contador { white-space: nowrap; color: #687058; font-size: 12px; font-variant-numeric: tabular-nums; }
+.portada-carrusel-foto {
+  height: clamp(200px,34vh,335px); overflow: hidden; border-radius: 12px;
+  background: #eef0e4;
+}
+.portada-carrusel-foto img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center; }
+.portada-carrusel-vacio { height: 100%; display: grid; align-content: center; justify-items: center; padding: 18px; color: #687058; text-align: center; }
+.portada-carrusel-vacio span { font-size: 38px; }
+.portada-carrusel-vacio p { margin: 8px 0 0; font-size: 14px; }
+.portada-carrusel-pie { padding: 9px 3px 0; min-height: 45px; }
+.portada-carrusel-nombre { margin: 0; color: #405b31; font-weight: 800; font-size: 19px; overflow-wrap: anywhere; }
+.portada-carrusel-controles { display: flex; flex-shrink: 0; gap: 5px; }
+#root .portada-carrusel-controles button {
+  display: grid; place-items: center; width: 35px; height: 35px; padding: 7px;
+  background: #edf0e2; border: 1px solid #d4ddc2; border-radius: 9px; color: #405b31;
+}
+#root .portada-carrusel-controles button:hover { background: #dce6cd; }
+#root .portada-carrusel-controles button:focus-visible { outline: 2px solid #8b9b57; outline-offset: 2px; }
+.portada-carrusel-controles svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#root .landing-compacta .beneficios { padding: 16px clamp(24px,5vw,84px) 24px; }
+#root .landing-compacta .section-heading { margin: 0 auto 12px; }
+#root .landing-compacta .section-heading h2 { font-size: clamp(24px,2.4vw,32px); margin: 0 0 3px; }
+#root .landing-compacta .section-heading p { font-size: 14px; line-height: 1.4; margin: 0; }
+#root .landing-compacta .benefit-grid { gap: 13px; }
+#root .landing-compacta .benefit-card {
+  display: grid; grid-template-columns: 34px minmax(0,1fr); gap: 5px 10px;
+  align-content: start; align-items: center; padding: 15px; border-radius: 15px;
+}
+#root .landing-compacta .benefit-icon { font-size: 26px; margin: 0; line-height: 1.3; }
+#root .landing-compacta .benefit-card h3 { margin: 0; font-size: 18px; }
+#root .landing-compacta .benefit-card p { grid-column: 1 / -1; font-size: 14px; line-height: 1.5; }
+
+@media (max-width: 760px) {
+  #root .landing-compacta .hero-abrir { grid-template-columns: minmax(0,1fr); gap: 20px; padding: 22px 18px; }
+  #root .landing-compacta .hero-copy h1 { font-size: clamp(36px,8vw,55px); }
+  #root .landing-compacta .beneficios { padding: 19px 18px 23px; }
+  #root .landing-compacta .benefit-grid { grid-template-columns: minmax(0,1fr); gap: 9px; }
+  .portada-carrusel-foto { height: clamp(190px,55vw,300px); }
+}

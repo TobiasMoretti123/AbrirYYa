@@ -1,3 +1,4 @@
+import IndicadorCarga from '../components/IndicadorCarga'
 import { clavePresentacion, etiquetaPresentacion } from '../utils/presentaciones'
 import {useEffect,useState} from 'react'
 import ContactosVendedores from '../components/ContactosVendedores'
@@ -41,17 +42,17 @@ function ListadoPedidos({clienteId=null}){
    <button type="button" disabled={cargando||ocupado} onClick={cargar}>Actualizar pedidos</button>
  </>
  return <>
- {admin&&<div className="envios-resumen envios-resumen-compacto">{estadosVisibles.map(e=><button type="button" key={e} aria-pressed={filtro===e} className={filtro===e?'seleccionado':''} onClick={()=>F(filtro===e?'Todos':e)}>{e}<strong>{pedidos.filter(p=>p.estado===e).length}</strong></button>)}</div>}
+ {admin&&<div className="envios-resumen envios-resumen-compacto">{estadosVisibles.map(e=><button type="button" key={e} aria-pressed={filtro===e} className={filtro===e?'seleccionado':''} onClick={()=>F(filtro===e?'Todos':e)}>{e}<strong>{cargando?'…':pedidos.filter(p=>p.estado===e).length}</strong></button>)}</div>}
  {error&&<p className="error admin-listado-aviso" role="alert">{error}</p>}
  {admin ? <PanelListado etiqueta="Listado de pedidos" reiniciar={JSON.stringify([buscar,filtro])}
-   controles={filtros} resumen={<><strong>{visibles.length} de {pedidos.length} pedidos</strong><span>{filtro==='Todos'?'Todos los estados':filtro}</span></>}>
+   controles={filtros} resumen={<><strong>{cargando ? 'Cargando pedidos' : `${visibles.length} de ${pedidos.length} pedidos`}</strong><span>{filtro==='Todos'?'Todos los estados':filtro}</span></>}>
    <table className="producto-tabla admin-listado-tabla admin-envios-tabla">
      <thead><tr><th scope="col">Pedido / fecha</th><th scope="col">Cliente</th><th scope="col">Total</th><th scope="col">Estado</th><th scope="col">Acciones</th></tr></thead>
-     <tbody>{cargando ? <tr><td colSpan={5}>Cargando pedidos…</td></tr> : !visibles.length ? <tr><td colSpan={5}>No hay pedidos para mostrar.</td></tr> : visibles.map(p=><Fila key={p.id} {...{p,A,K:elegir,D,ocupado}}/>)}</tbody>
+     <tbody>{cargando ? <tr><td colSpan={5}><IndicadorCarga texto="Cargando pedidos…" /></td></tr> : !visibles.length ? <tr><td colSpan={5}>{error?"No pudimos obtener los pedidos. Actualizá para reintentar.":"No hay pedidos para mostrar."}</td></tr> : visibles.map(p=><Fila key={p.id} {...{p,A,K:elegir,D,ocupado}}/>)}</tbody>
    </table>
  </PanelListado> : <PanelListado etiqueta="Mis pedidos" reiniciar={filtro} controles={filtros}
-   resumen={<><strong>{visibles.length} de {pedidos.length} pedidos</strong><span>{filtro==='Todos'?'Todos los estados':filtro}</span></>}>
-   {cargando ? <p className="mis-pedidos-vacio">Cargando pedidos…</p> : !visibles.length ? <p className="mis-pedidos-vacio">No hay pedidos para mostrar.</p> : <div className="mis-pedidos-lista">{visibles.map(p=><PedidoCliente key={p.id} p={p} D={D} ocupado={ocupado} onDetalle={()=>A(p.id)}/>)}</div>}
+   resumen={<><strong>{cargando ? 'Cargando pedidos' : `${visibles.length} de ${pedidos.length} pedidos`}</strong><span>{filtro==='Todos'?'Todos los estados':filtro}</span></>}>
+   {cargando ? <div className="mis-pedidos-vacio"><IndicadorCarga texto="Cargando pedidos…" /></div> : !visibles.length ? <p className="mis-pedidos-vacio">{error?"No pudimos obtener los pedidos. Actualizá para reintentar.":"No hay pedidos para mostrar."}</p> : <div className="mis-pedidos-lista">{visibles.map(p=><PedidoCliente key={p.id} p={p} D={D} ocupado={ocupado} onDetalle={()=>A(p.id)}/>)}</div>}
  </PanelListado>}
  {detalle && <DetallePedido key={detalle.id} p={detalle} admin={admin} onClose={()=>A(null)} onResena={(id,estrellas,comentario)=>S(a=>a.map(x=>x.id===id?{...x,resena_estrellas:estrellas,resena_comentario:comentario}:x))}/>}
  {cambio&&<Modal titulo="Confirmar cambio de estado" size="chico" busy={ocupado} onClose={()=>K(null)} alert

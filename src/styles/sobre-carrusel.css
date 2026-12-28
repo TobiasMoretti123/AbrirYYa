@@ -1,0 +1,40 @@
+/* Fotos ilustrativas en el lugar que ocupaban los emojis de verduras. */
+.about-story > .about-carrusel {
+  width: 100%;
+  min-width: 0;
+  aspect-ratio: 3 / 2;
+  margin: 0;
+  border-radius: 28px;
+  overflow: hidden;
+  background: #f0f0e1;
+}
+/* La foto completa se centra dentro de su marco, sin recortar ni deformar.
+   Se contempla también el contenedor del spinner del último parche. */
+.about-carrusel .ayy-imagen {
+  width: 100%;
+  height: 100%;
+  background: #e9eddf;
+}
+.about-carrusel > img, .about-carrusel .ayy-imagen > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center center;
+}
+.about-carrusel-vacio {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  color: #687058;
+  font-size: 14px;
+  padding: 16px;
+  text-align: center;
+}
+@media (max-width: 760px) {
+  .about-story > .about-carrusel {
+    max-width: 440px;
+    margin-inline: auto;
+    border-radius: 20px;
+  }
+}

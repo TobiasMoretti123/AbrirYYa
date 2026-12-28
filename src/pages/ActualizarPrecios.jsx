@@ -1,3 +1,4 @@
+import IndicadorCarga from '../components/IndicadorCarga'
 import { clavePresentacion, etiquetaPresentacion, clavesPresentaciones, presentacionesActivas } from '../utils/presentaciones'
 import { useEffect, useRef, useState } from 'react'
 import Modal, { AccionesModal } from '../components/Modal'
@@ -128,7 +129,7 @@ export default function ActualizarPrecios() {
 
   if (!data) return <main className="contenido gestion-productos">
     <h1>Actualizar precios</h1>
-    {error ? <><p role="alert" className="error">{error}</p><button disabled={busy} onClick={actualizarVista}>Volver a intentar</button></> : <p role="status">Cargando catálogo…</p>}
+    {error ? <><p role="alert" className="error">{error}</p><button disabled={busy} onClick={actualizarVista}>Volver a intentar</button></> : <div className="ayy-carga-panel"><IndicadorCarga texto="Cargando precios…" /></div>}
   </main>
 
   return <main className="contenido gestion-productos comercial precios-pagina">
@@ -191,7 +192,7 @@ export default function ActualizarPrecios() {
             <small>{ocultos ? `${ocultos} seleccionado(s) fuera de los filtros. ` : ''}Incluye todas las presentaciones.</small>
           </div>
           <div className="precios-pie-acciones">
-            <button className="producto-editar" type="button" disabled={busy} onClick={actualizarVista}>Recargar catálogo</button>
+            <button className="producto-editar" type="button" disabled={busy} onClick={actualizarVista}>{busy&&!confirmacion?<IndicadorCarga compacto texto="Actualizando…"/>:'Recargar catálogo'}</button>
             <button type="button" disabled={bloquear || !plan.valido} onClick={confirmar}>Aplicar actualización</button>
           </div>
         </div>

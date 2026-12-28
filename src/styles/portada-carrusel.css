@@ -1,0 +1,37 @@
+/* Carrusel en la columna del antiguo logo; el resto de la portada no cambia. */
+.hero-abrir > .portada-carrusel-bloque {
+  min-width: 0; width: 100%; max-width: 600px; margin: 0 auto;
+}
+.portada-carrusel {
+  min-width: 0; padding: 12px; background: #fffdf7;
+  border: 1px solid #dce2cb; border-radius: 20px; box-shadow: 0 8px 24px #405b3110;
+}
+.portada-carrusel-encabezado, .portada-carrusel-pie {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+}
+.portada-carrusel-encabezado { padding: 0 3px 10px; }
+.portada-carrusel-encabezado h2 { margin: 0; font-family: Georgia,serif; color: #405b31; font-size: clamp(17px,1.8vw,23px); }
+.portada-carrusel-contador { white-space: nowrap; color: #687058; font-size: 12px; font-variant-numeric: tabular-nums; }
+.portada-carrusel-foto {
+  height: clamp(240px,38vh,340px); overflow: hidden; border-radius: 12px;
+  background: #eef0e4;
+}
+.portada-carrusel-foto img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center; }
+.portada-carrusel-vacio { height: 100%; display: grid; align-content: center; justify-items: center; padding: 18px; color: #687058; text-align: center; }
+.portada-carrusel-vacio span { font-size: 38px; }
+.portada-carrusel-vacio p { margin: 8px 0 0; font-size: 14px; }
+.portada-carrusel-pie { padding: 9px 3px 0; min-height: 45px; }
+.portada-carrusel-nombre { margin: 0; color: #405b31; font-weight: 800; font-size: 19px; overflow-wrap: anywhere; }
+.portada-carrusel-controles { display: flex; flex-shrink: 0; gap: 5px; }
+#root .portada-carrusel-controles button {
+  display: grid; place-items: center; width: 35px; height: 35px; padding: 7px;
+  background: #edf0e2; border: 1px solid #d4ddc2; border-radius: 9px; color: #405b31;
+}
+#root .portada-carrusel-controles button:hover { background: #dce6cd; }
+#root .portada-carrusel-controles button:focus-visible { outline: 2px solid #8b9b57; outline-offset: 2px; }
+.portada-carrusel-controles svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+@media (max-width:760px) {
+  .hero-abrir > .portada-carrusel-bloque { margin: 24px auto 0; }
+  .portada-carrusel-foto { height: clamp(190px,60vw,300px); }
+}

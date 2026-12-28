@@ -1,3 +1,4 @@
+import IndicadorCarga from './IndicadorCarga'
 import { mensajeError } from '../utils/mensajesError'
 import { useState } from 'react'
 import PasswordField from './PasswordField'
@@ -27,7 +28,7 @@ function Login({ onLogin, onRegister, mensaje }) {
     <label htmlFor="login-password">Contraseña</label><PasswordField id="login-password" value={password} onChange={setPassword} required={false} autoComplete="current-password" disabled={cargando} />
     <button type="button" className="password-olvido" disabled={cargando} onClick={()=>{setPassword('');setError('');setRecuperar(true)}}>Olvidé mi contraseña</button>
     {error && <p className="error" role="alert">{error}</p>}
-    <button type="submit" disabled={cargando}>{cargando ? 'Ingresando...' : 'Ingresar'}</button>
+    <button type="submit" disabled={cargando}>{cargando ? <IndicadorCarga compacto texto="Ingresando…" /> : 'Ingresar'}</button>
     {onRegister ? <button type="button" onClick={onRegister} disabled={cargando}>Crear una cuenta</button> : <p>Beta privada · Solicitá tu cuenta al administrador.</p>}
   </form></div>
 }

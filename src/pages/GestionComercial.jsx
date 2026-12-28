@@ -1,3 +1,4 @@
+import IndicadorCarga from '../components/IndicadorCarga'
 import { clavePresentacion, etiquetaPresentacion, clavesPresentaciones, compararPresentaciones } from '../utils/presentaciones'
 import ActualizarPrecios from './ActualizarPrecios'
 import Modal, { AccionesModal } from '../components/Modal'
@@ -21,8 +22,15 @@ function GestionOfertas() {
   const [oferta, setOferta] = useState(null), [confirmacion, setConfirmacion] = useState(null)
   const [busqueda, setBusqueda] = useState(''), [estado, setEstado] = useState('todos'), [pesoFiltro, setPesoFiltro] = useState('todos')
 
+  const [intentoCarga, setIntentoCarga] = useState(0)
   async function cargar() { D(await cargarCatalogo()) }
-  useEffect(() => { cargar().catch(e => { console.error(e); E('No pudimos cargar el catálogo.') }) }, [])
+  useEffect(() => {
+    let activo = true
+    E('')
+    cargarCatalogo().then(catalogo=>{if(activo)D(catalogo)})
+      .catch(e=>{if(activo){console.error(e);E('No pudimos cargar el catálogo.')}})
+    return ()=>{activo=false}
+  }, [intentoCarga])
   async function ejecutar(fn, despues) {
     if (busy) return
     B(true); E(''); A('')
@@ -50,7 +58,7 @@ function GestionOfertas() {
     setConfirmacion({titulo, texto, accion, ejecutarAccion, peligro})
   }
 
-  if (!data) return <main className="contenido">{error || 'Cargando...'}</main>
+  if (!data) return <main className="contenido">{error ? <><p role="alert" className="error">{error}</p><button type="button" onClick={()=>{E('');setIntentoCarga(n=>n+1)}}>Reintentar</button></> : <div className="ayy-carga-panel"><IndicadorCarga texto="Cargando ofertas…" /></div>}</main>
   const variantes = data.productos.filter(p => p.activo).map(p => ({
     p, v:data.vegetales.find(v => v.id === p.vegetal_id), c:data.cortes.find(c => c.id === p.corte_id), r:data.precios.find(r => r.id === p.precio_id)
   })).filter(x => x.v && x.c && x.r && x.r.activo!==false)
@@ -87,7 +95,7 @@ function GestionOfertas() {
   return <main className="contenido gestion-productos comercial admin-listado-pagina">
     <div className="admin-listado-titulo">
       <div><h1>Gestionar ofertas</h1><p>Descuentos por producto y presentación.</p></div>
-      <button type="button" disabled={busy} onClick={()=>abrirOferta()}>+ Nueva oferta</button>
+      <button type="button" disabled={busy} onClick={()=>abrirOferta()}>{busy&&!modalAbierto?<IndicadorCarga compacto texto="Actualizando…"/>:'+ Nueva oferta'}</button>
     </div>
     {error && !modalAbierto && <p className="error admin-listado-aviso" role="alert">{error}</p>}
     {aviso && <p className="producto-exito admin-listado-aviso" role="status">{aviso}</p>}

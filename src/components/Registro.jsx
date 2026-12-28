@@ -1,3 +1,4 @@
+import IndicadorCarga from './IndicadorCarga'
 import { mensajeError } from '../utils/mensajesError'
 import { useRef, useState } from 'react'
 import { domicilioValido } from '../../supabase/functions/_shared/perfiles.mjs'
@@ -43,7 +44,7 @@ function Registro({ onRegister, onCancel }) {
       <label>Piso, departamento o referencias (opcional)<input value={form.referencias} maxLength={300} onChange={e=>cambiar('referencias',e.target.value)}/></label></div>
     </fieldset>
     {error && <p className="error" role="alert">{error}</p>}
-    <div className="registro-acciones"><button type="button" onClick={onCancel} disabled={cargando}>Volver</button><button type="submit" disabled={cargando}>{cargando ? 'Registrando...' : 'Registrarme'}</button></div>
+    <div className="registro-acciones"><button type="button" onClick={onCancel} disabled={cargando}>Volver</button><button type="submit" disabled={cargando}>{cargando ? <IndicadorCarga compacto texto="Registrando…" /> : 'Registrarme'}</button></div>
   </form></div>
 }
 export default Registro

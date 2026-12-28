@@ -1,3 +1,4 @@
+import IndicadorCarga from './IndicadorCarga'
 import { useEffect, useRef, useState } from 'react'
 import { buscarDirecciones, consultaValida, PROVINCIAS } from '../../supabase/functions/_shared/direcciones.mjs'
 
@@ -45,7 +46,7 @@ export default function BuscadorDomicilio({value,onChange,disabled=false}){
      <label>Número<input type="text" inputMode="numeric" maxLength={6} value={q.numero} disabled={disabled} placeholder="Altura" onChange={e=>actualizar('numero',e.target.value.replace(/[^0-9]/g,''))}/></label>
     </div>
    </div>
-   <button type="button" className="buscar-direccion-btn" disabled={disabled||cargando||!consultaValida(q)} onClick={buscar}>{cargando?'Buscando dirección…':'Buscar dirección'}</button>
+   <button type="button" className="buscar-direccion-btn" disabled={disabled||cargando||!consultaValida(q)} onClick={buscar}>{cargando?<IndicadorCarga compacto texto="Buscando dirección…"/>:'Buscar dirección'}</button>
    {mensaje&&<p role="status" className="domicilio-aviso">{mensaje}</p>}
    {!!opciones.length&&<div className="domicilio-resultados" role="group" aria-label="Direcciones encontradas"><small>Elegí tu domicilio</small>{opciones.map(o=><button key={o.clave} type="button" disabled={disabled} onClick={()=>seleccionar(o)}>{o.direccion}<span aria-hidden="true">›</span></button>)}</div>}
    {consultado&&consultaValida(q)&&<button type="button" className="domicilio-manual" disabled={disabled} onClick={guardarManual}>No aparece mi dirección · guardar sin verificar</button>}

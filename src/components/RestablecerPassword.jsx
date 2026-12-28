@@ -1,3 +1,4 @@
+import IndicadorCarga from './IndicadorCarga'
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../services/supabase'
 import { restablecerPassword, cerrarSesionPassword } from '../services/passwordService'
@@ -48,10 +49,10 @@ export default function RestablecerPassword({usuarioId,onFinalizar}) {
       : usuarioId ? <>
         <p>Elegí una contraseña segura para volver a ingresar a Abrir Y Ya.</p>
         <CamposPasswordNueva {...{password,confirmar,busy}} onPassword={P} onConfirmar={C} prefijo="restablecer"/>
-        <button type="submit" disabled={busy}>{busy?'Guardando…':'Guardar nueva contraseña'}</button>
+        <button type="submit" disabled={busy}>{busy?<IndicadorCarga compacto texto="Guardando…"/>:'Guardar nueva contraseña'}</button>
       </> : listo ? <div role="alert" className="password-info"><strong>El enlace no está disponible</strong><p>Puede haber vencido, ya haberse usado o haberse abierto una sesión diferente. Volvé al login y solicitá otro.</p></div>
-      : <p role="status">Comprobando el enlace de recuperación…</p>}
+      : <IndicadorCarga texto="Comprobando el enlace de recuperación…" />}
     {error&&<p className="error" role="alert">{error}</p>}
-    <button type="button" disabled={busy||(!usuarioId&&!listo&&!guardada)} onClick={salir}>{guardada?'Volver al inicio de sesión':usuarioId?'Cancelar y volver al login':'Volver a iniciar sesión'}</button>
+    <button type="button" disabled={busy||(!usuarioId&&!listo&&!guardada)} onClick={salir}>{busy?<IndicadorCarga compacto texto="Procesando…"/>:guardada?'Volver al inicio de sesión':usuarioId?'Cancelar y volver al login':'Volver a iniciar sesión'}</button>
   </form></div>
 }

@@ -1,3 +1,4 @@
+import IndicadorCarga from './IndicadorCarga'
 import { useId, useLayoutEffect, useRef } from 'react'
 
 /**
@@ -39,7 +40,7 @@ export default function Modal({
           <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
         </button>
       </header>
-      <div className="app-modal-body">{children}</div>
+      <div className="app-modal-body" aria-busy={busy}>{children}</div>
       {(footer || error) && <footer className="app-modal-footer">
         {error && <p className="app-modal-error" role="alert">{error}</p>}
         {footer && <div className="app-modal-actions">{footer}</div>}
@@ -51,6 +52,6 @@ export default function Modal({
 export function AccionesModal({ onClose, busy, texto = 'Guardar cambios', textoBusy = 'Guardando…', peligro = false, onConfirm, disabled = false, cancelar = 'Cancelar' }) {
   return <>
     <button type="button" className="modal-btn-secundario" disabled={busy} onClick={onClose}>{cancelar}</button>
-    <button type={onConfirm ? 'button' : 'submit'} className={peligro ? 'modal-btn-peligro' : 'modal-btn-primario'} disabled={busy || disabled} onClick={onConfirm}>{busy ? textoBusy : texto}</button>
+    <button type={onConfirm ? 'button' : 'submit'} className={peligro ? 'modal-btn-peligro' : 'modal-btn-primario'} disabled={busy || disabled} onClick={onConfirm}>{busy ? <IndicadorCarga compacto texto={textoBusy} /> : texto}</button>
   </>
 }

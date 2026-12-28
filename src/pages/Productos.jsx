@@ -1,3 +1,5 @@
+import ImagenConCarga from '../components/ImagenConCarga'
+import IndicadorCarga from '../components/IndicadorCarga'
 import { clavePresentacion, etiquetaPresentacion, unidadPresentacion } from '../utils/presentaciones'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Modal from '../components/Modal'
@@ -16,12 +18,12 @@ function FotoProducto({ ruta, nombre, referencia }) {
   const src = imagenUrl(ruta)
   return <>
     <button type="button" className="tienda-foto tienda-foto-ampliable" aria-label={`Ver foto completa de ${nombre}`} aria-haspopup="dialog" title="Ver foto completa" onClick={()=>setAmpliada(true)}>
-      <img src={src} alt={nombre} loading="lazy" onError={()=>{setFallo(true);setAmpliada(false)}}/>
+      <ImagenConCarga src={src} alt={nombre} loading="lazy" onError={()=>{setFallo(true);setAmpliada(false)}}/>
       {referencia && <small className="tienda-foto-referencia">Foto de referencia</small>}
     </button>
     {ampliada && <Modal titulo={nombre} size="ancho" className="tienda-foto-modal" onClose={()=>setAmpliada(false)}
       footer={<button type="button" className="modal-btn-primario" onClick={()=>setAmpliada(false)}>Cerrar</button>}>
-      <img src={src} alt={nombre} className="tienda-foto-completa"/>
+      <ImagenConCarga src={src} alt={nombre} variante="detalle"/>
       {referencia && <p className="tienda-foto-nota">Foto de referencia de otro corte del mismo producto.</p>}
     </Modal>}
   </>
@@ -160,7 +162,7 @@ export default function Productos({ onAgregar, carrito = [], ocupado = false }) 
       {data && <span className="tienda-conteo">{visibles.length} productos</span>}
     </div>
     {error ? <div className="tienda-vacio"><p role="alert">{error}</p><button type="button" onClick={()=>setIntento(n=>n+1)}>Reintentar</button></div>
-      : !data ? <p role="status">Cargando catálogo…</p>
+      : !data ? <div className="ayy-carga-panel"><IndicadorCarga texto="Cargando catálogo…" /></div>
       : <div className="tienda-scroll" ref={lista} role="region" aria-label="Catálogo de productos" tabIndex={0}>
         {visibles.length ? <div className="tienda-grid">{visibles.map(({vegetal,variantes})=>
           <ProductoCard key={`${vegetal.id}-${categoria==='ofertas'?'oferta':'normal'}`} {...{vegetal,variantes,carrito,ocupado}} onAgregar={onAgregar?agregarConAviso:undefined} preferirOferta={categoria==='ofertas'}/>

@@ -1,3 +1,4 @@
+import IndicadorCarga from '../components/IndicadorCarga'
 import Modal, { AccionesModal } from '../components/Modal'
 import PanelListado from '../components/PanelListado'
 import { filtrarUsuariosAdmin } from '../utils/listadosAdmin'
@@ -108,11 +109,11 @@ function GestionUsuarios({ usuario }) {
         <label>Rol<select value={rol} onChange={e=>setRol(e.target.value)}><option value="todos">Todos</option><option value="cliente">Clientes</option><option value="admin">Administradores</option></select></label>
         <button type="button" onClick={cargar} disabled={cargando || guardando}>Actualizar lista</button>
       </>}
-      resumen={<><strong>{filtrados.length} de {usuarios.length} usuarios</strong><span>{usuarios.length-administradores} clientes · {administradores} administradores</span></>}>
+      resumen={<><strong>{cargando ? 'Cargando usuarios' : `${filtrados.length} de ${usuarios.length} usuarios`}</strong>{!cargando&&<span>{usuarios.length-administradores} clientes · {administradores} administradores</span>}</>}>
       <table className="abm-tabla admin-listado-tabla admin-usuarios-tabla">
         <thead><tr><th scope="col">Usuario y email</th><th scope="col">Rol</th><th scope="col">Teléfono y dirección</th><th scope="col">Acciones</th></tr></thead>
         <tbody>
-          {cargando ? <tr><td colSpan={4}>Cargando usuarios…</td></tr> : filtrados.length === 0 ? <tr><td colSpan={4}>No se encontraron usuarios.</td></tr> : filtrados.map(u => <tr key={u.id}>
+          {cargando ? <tr><td colSpan={4}><IndicadorCarga texto="Cargando usuarios…" /></td></tr> : filtrados.length === 0 ? <tr><td colSpan={4}>{error ? "No pudimos obtener la lista. Actualizá para reintentar." : "No se encontraron usuarios."}</td></tr> : filtrados.map(u => <tr key={u.id}>
             <td><strong>{u.nombre} {u.apellido}</strong>{u.id === usuario.id && <small className="admin-propio"> (vos)</small>}<small className="admin-dato">{u.email}</small></td>
             <td><span className={`abm-rol ${u.es_administrador ? 'abm-admin' : ''}`}>{u.es_administrador ? 'Administrador' : 'Cliente'}</span></td>
             <td>{u.telefono ? formatearTelefono(u.telefono) : '—'}{u.direccion && <small className="admin-dato">{u.direccion}</small>}</td>

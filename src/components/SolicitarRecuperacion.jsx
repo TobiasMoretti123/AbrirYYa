@@ -1,3 +1,4 @@
+import IndicadorCarga from './IndicadorCarga'
 import { useRef, useState } from 'react'
 import { emailValido } from '../utils/validaciones'
 import { solicitarRecuperacion } from '../services/passwordService'
@@ -23,7 +24,7 @@ export default function SolicitarRecuperacion({emailInicial='',onVolver}) {
       <label htmlFor="recuperar-email">Correo electrónico</label>
       <input id="recuperar-email" type="email" autoComplete="email" maxLength={254} required disabled={busy} value={email} onChange={e=>{E(e.target.value);X('')}}/>
       {error&&<p className="error" role="alert">{error}</p>}
-      <button type="submit" disabled={busy}>{busy?'Solicitando…':'Enviar enlace de recuperación'}</button>
+      <button type="submit" disabled={busy}>{busy?<IndicadorCarga compacto texto="Solicitando…"/>:'Enviar enlace de recuperación'}</button>
     </> : <div className="password-info" role="status">
       <strong>Revisá tu correo</strong><p>{MENSAJE_RECUPERACION}</p>
       <small>Si no llega, esperá unos minutos antes de volver a solicitarlo o contactá al administrador.</small>
