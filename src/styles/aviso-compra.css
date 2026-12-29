@@ -1,0 +1,73 @@
+/* Confirmación del pedido: legible, cerrable y sin ocupar toda la pantalla. */
+#root > .confirmacion-compra {
+  width: calc(100% - 32px);
+  max-width: 1160px;
+  margin: 12px auto;
+  padding: 14px 18px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-shrink: 0;
+  background: #e4efd8;
+  color: #344c29;
+  border: 1px solid #c0d3a8;
+  border-radius: 14px;
+  box-shadow: 0 4px 14px #405b310d;
+}
+.confirmacion-compra-icono {
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #405b31;
+  color: #fff;
+  font-weight: 700;
+  font-size: 23px;
+}
+.confirmacion-compra-mensaje {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+  font-size: 16px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.confirmacion-compra-mensaje strong {
+  font-size: 20px;
+  line-height: 1.2;
+}
+#root .confirmacion-compra-cerrar {
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  margin: 0;
+  padding: 0;
+  font-size: 30px;
+  line-height: 1;
+  background: transparent;
+  color: #344c29;
+}
+#root .confirmacion-compra-cerrar:hover { background: #d3e3c2; }
+#root .confirmacion-compra-cerrar:focus-visible {
+  outline: 2px solid #405b31;
+  outline-offset: 2px;
+}
+@media (max-width: 600px) {
+  #root > .confirmacion-compra {
+    width: calc(100% - 24px);
+    margin: 10px auto;
+    padding: 12px 10px;
+    gap: 10px;
+    align-items: flex-start;
+  }
+  .confirmacion-compra-icono { width: 34px; height: 34px; flex-basis: 34px; font-size: 20px; }
+  .confirmacion-compra-mensaje { font-size: 15px; }
+  .confirmacion-compra-mensaje strong { font-size: 18px; }
+}

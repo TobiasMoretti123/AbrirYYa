@@ -22,6 +22,7 @@ import GestionProductos from './pages/GestionProductos'
 import Estadisticas from './pages/Estadisticas'
 import './App.css'
 import './styles/passwords.css'
+import './styles/aviso-compra.css'
 import GestionComercial from './pages/GestionComercial'
 import MiPerfil from './pages/MiPerfil'
 import { actualizarPerfil } from './services/usuarioService'
@@ -55,15 +56,25 @@ function Aplicacion({mensajeLogin,setMensajeLogin}) {
   const [carritoAbierto, setCarritoAbierto] = useState(false)
   const [comprando, setComprando] = useState(false)
   const [errorCompra, setErrorCompra] = useState('')
-  const [avisoCompra, setAvisoCompra] = useState('')
+  const [avisoCompra, setAvisoCompra] = useState(null)
   const [solicitud, setSolicitud] = useState(null)
   const carrito = carritos[usuarioActual?.id] || []
+  useEffect(() => {
+    if (!avisoCompra) return
+    const timer = window.setTimeout(() => setAvisoCompra(null), 15000)
+    return () => window.clearTimeout(timer)
+  }, [avisoCompra])
+
+  function navegar(destino) {
+    setAvisoCompra(null)
+    setPagina(destino)
+  }
   function cambiarCarrito(fn) {
     const id = usuarioActual.id
     setCarritos(a => ({...a, [id]: fn(a[id] || [])}))
     setSolicitud(null)
     setErrorCompra('')
-    setAvisoCompra('')
+    setAvisoCompra(null)
   }
   function agregarProducto(v,cantidad) {
     if (comprando || !usuarioActual || usuarioActual.esAdministrador) return false
@@ -89,7 +100,11 @@ function Aplicacion({mensajeLogin,setMensajeLogin}) {
       await crearPedido(carrito,clave,cotizacion)
       cambiarCarrito(()=>[])
       setCarritoAbierto(false)
-      setAvisoCompra(metodo==='coordinar'?'¡Pedido registrado! La entrega queda pendiente de coordinación.':'¡Pedido confirmado! Nos pondremos en contacto para coordinar la entrega.')
+      setAvisoCompra({
+        usuarioId: usuarioActual.id,
+        titulo: metodo==='coordinar'?'¡Pedido registrado!':'¡Pedido confirmado!',
+        detalle: metodo==='coordinar'?'La entrega queda pendiente de coordinación.':'Nos pondremos en contacto para coordinar la entrega.'
+      })
       if(metodo==='coordinar')setPagina('pedidos')
     } catch(err) {
       console.error('Error al confirmar pedido', {code:err?.code})
@@ -145,7 +160,7 @@ function Aplicacion({mensajeLogin,setMensajeLogin}) {
       const version=++versionEvento
       if (!session) {
         ++cargaPerfil.current
-        if(activo){setUsuarioActual(null);setPagina('inicio');setSesionCargada(true)}
+        if(activo){setUsuarioActual(null);setAvisoCompra(null);setPagina('inicio');setSesionCargada(true)}
         return
       }
       setTimeout(() => {
@@ -198,7 +213,7 @@ function Aplicacion({mensajeLogin,setMensajeLogin}) {
     setVistaVisitante('inicio')
     destinoIngreso.current='inicio'
     setPagina('inicio')
-    setCarritos({}); setCarritoAbierto(false); setSolicitud(null); setAvisoCompra(''); setErrorCompra('')
+    setCarritos({}); setCarritoAbierto(false); setSolicitud(null); setAvisoCompra(null); setErrorCompra('')
   }
 
   async function passwordCambiada() {
@@ -210,7 +225,7 @@ function Aplicacion({mensajeLogin,setMensajeLogin}) {
     setVistaVisitante('login')
     destinoIngreso.current='inicio'
     setPagina('inicio')
-    setCarritos({});setCarritoAbierto(false);setSolicitud(null);setAvisoCompra('');setErrorCompra('');setError('')
+    setCarritos({});setCarritoAbierto(false);setSolicitud(null);setAvisoCompra(null);setErrorCompra('');setError('')
   }
 
   if (!sesionCargada) return <main className="contenido ayy-carga-centrada"><IndicadorCarga texto="Cargando tu sesión…" /></main>
@@ -252,7 +267,7 @@ function Aplicacion({mensajeLogin,setMensajeLogin}) {
       : pagina === 'config-envios' ? 'envios' : pagina === 'gestion-mixes' ? 'gestion-productos' : pagina === 'mixes' ? 'productos' : pagina
 
   const contenido = {
-    inicio: <Dashboard usuario={usuarioActual} onNavigate={setPagina} />,
+    inicio: <Dashboard usuario={usuarioActual} onNavigate={navegar} />,
     usuarios: <GestionUsuarios usuario={usuarioActual} />,
     envios: <GestionEnvios key="admin" />,
     pedidos: usuarioActual.esAdministrador ? null : <GestionEnvios key={usuarioActual.id} clienteId={usuarioActual.id} />,
@@ -266,9 +281,18 @@ function Aplicacion({mensajeLogin,setMensajeLogin}) {
   }
 
   return <>
-    <Menu usuario={usuarioActual} pagina={paginaSegura} onNavigate={setPagina} onLogout={handleLogout} cantidadCarrito={carrito.reduce((s,p)=>s+p.cantidad,0)} onCarrito={()=>setCarritoAbierto(true)} />
-    {avisoCompra && <p className="carrito-aviso" role="status">{avisoCompra}</p>}
-    {!usuarioActual.esAdministrador && carritoAbierto && <Carrito usuario={usuarioActual} onGuardarDomicilio={guardarPerfil} items={carrito} onQuitar={quitarProducto} onCambiarCantidad={cambiarCantidadProducto} onCerrar={()=>setCarritoAbierto(false)} onSeguirComprando={()=>{setCarritoAbierto(false);setPagina('productos')}} onComprar={comprar} ocupado={comprando} error={errorCompra} />}
+    <Menu usuario={usuarioActual} pagina={paginaSegura} onNavigate={navegar} onLogout={handleLogout} cantidadCarrito={carrito.reduce((s,p)=>s+p.cantidad,0)} onCarrito={()=>setCarritoAbierto(true)} />
+    {!usuarioActual.esAdministrador && avisoCompra?.usuarioId===usuarioActual.id && (
+      <div className="confirmacion-compra">
+        <span className="confirmacion-compra-icono" aria-hidden="true">✓</span>
+        <div className="confirmacion-compra-mensaje" role="status">
+          <strong>{avisoCompra.titulo}</strong>
+          <span>{avisoCompra.detalle}</span>
+        </div>
+        <button type="button" className="confirmacion-compra-cerrar" aria-label="Cerrar aviso de compra" onClick={()=>setAvisoCompra(null)}>×</button>
+      </div>
+    )}
+    {!usuarioActual.esAdministrador && carritoAbierto && <Carrito usuario={usuarioActual} onGuardarDomicilio={guardarPerfil} items={carrito} onQuitar={quitarProducto} onCambiarCantidad={cambiarCantidadProducto} onCerrar={()=>setCarritoAbierto(false)} onSeguirComprando={()=>{setCarritoAbierto(false);navegar('productos')}} onComprar={comprar} ocupado={comprando} error={errorCompra} />}
     {contenido[paginaSegura] ?? contenido.inicio}
     {error && <p className="error">{error}</p>}
   </>
