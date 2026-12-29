@@ -1,3 +1,4 @@
+import VerificarCodigo from './VerificarCodigo'
 import IndicadorCarga from './IndicadorCarga'
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../services/supabase'
@@ -43,6 +44,7 @@ export default function RestablecerPassword({usuarioId,onFinalizar}) {
     catch{X('No pudimos cerrar la sesión. Revisá tu conexión e intentá nuevamente.')}
     finally{operando.current=false;B(false)}
   }
+  if(listo&&!usuarioId&&!guardada)return <VerificarCodigo modo="recuperacion" onVolver={()=>cerrar(false)}/>
   return <div className="login-container"><form className="login-box password-auth" onSubmit={guardar}>
     <h1>{guardada?'¡Contraseña actualizada!':'Creá una nueva contraseña'}</h1>
     {guardada ? <p>Ya podés ingresar con tu nueva contraseña.</p>
@@ -51,7 +53,7 @@ export default function RestablecerPassword({usuarioId,onFinalizar}) {
         <CamposPasswordNueva {...{password,confirmar,busy}} onPassword={P} onConfirmar={C} prefijo="restablecer"/>
         <button type="submit" disabled={busy}>{busy?<IndicadorCarga compacto texto="Guardando…"/>:'Guardar nueva contraseña'}</button>
       </> : listo ? <div role="alert" className="password-info"><strong>El enlace no está disponible</strong><p>Puede haber vencido, ya haberse usado o haberse abierto una sesión diferente. Volvé al login y solicitá otro.</p></div>
-      : <IndicadorCarga texto="Comprobando el enlace de recuperación…" />}
+      : <IndicadorCarga texto="Comprobando la recuperación…" />}
     {error&&<p className="error" role="alert">{error}</p>}
     <button type="button" disabled={busy||(!usuarioId&&!listo&&!guardada)} onClick={salir}>{busy?<IndicadorCarga compacto texto="Procesando…"/>:guardada?'Volver al inicio de sesión':usuarioId?'Cancelar y volver al login':'Volver a iniciar sesión'}</button>
   </form></div>

@@ -10,6 +10,9 @@ import { crearUsuarioDesdePerfil } from './models/Usuario'
 import Login from './components/Login'
 import Registro from './components/Registro'
 import Menu from './components/Menu'
+import MenuVisitante from './components/MenuVisitante'
+import PiePublico from './components/PiePublico'
+import './styles/publico.css'
 import Dashboard from './pages/Dashboard'
 import GestionUsuarios from './pages/GestionUsuarios'
 import Productos from './pages/Productos'
@@ -26,7 +29,8 @@ import Carrito from './components/Carrito'
 import { crearPedido } from './services/pedidoService'
 import { agregarLineaCarrito, modificarCantidadCarrito } from './utils/tienda'
 
-const betaPrivada = import.meta.env.VITE_REGISTRO_PUBLICO !== 'true'
+// Registro público por defecto; false permite ocultar temporalmente el formulario.
+const registroPublico = import.meta.env.VITE_REGISTRO_PUBLICO !== 'false'
 
 function App() {
   const recuperacion=useSyncExternalStore(suscribirRecuperacion,estadoRecuperacion)
@@ -42,6 +46,8 @@ function Aplicacion({mensajeLogin,setMensajeLogin}) {
   const [usuarioActual, setUsuarioActual] = useState(null)
   const [sesionCargada, setSesionCargada] = useState(false)
   const [mostrarRegistro, setMostrarRegistro] = useState(false)
+  const [vistaVisitante,setVistaVisitante] = useState(mensajeLogin?'login':'inicio')
+  const destinoIngreso = useRef('inicio')
   const [error, setError] = useState('')
   const [pagina, setPagina] = useState('inicio')
 
@@ -86,7 +92,7 @@ function Aplicacion({mensajeLogin,setMensajeLogin}) {
       setAvisoCompra(metodo==='coordinar'?'¡Pedido registrado! La entrega queda pendiente de coordinación.':'¡Pedido confirmado! Nos pondremos en contacto para coordinar la entrega.')
       if(metodo==='coordinar')setPagina('pedidos')
     } catch(err) {
-      console.error("Error al confirmar pedido", {code:err.code,message:err.message,details:err.details,hint:err.hint})
+      console.error('Error al confirmar pedido', {code:err?.code})
       setErrorCompra(err.message==='Precio actualizado'||err.message==='Producto no disponible'?'Un producto cambió de precio o disponibilidad. Quitalo del carrito y volvé a seleccionarlo desde el catálogo actualizado.':err.code==='PGRST202'?'El sistema de pedidos todavía no está disponible. Avisale al administrador.':['Cotización vencida o inválida','Cotización modificada','Configuración de envío modificada','Fuera de cobertura'].includes(err.message)?'La cotización ya no es válida. Volvé a calcular la entrega.':err.message==='Datos de entrega incompletos'?'Faltan datos de entrega en tu cuenta. Contactá al administrador.':'No pudimos confirmar el pedido. Intentá nuevamente sin modificar el carrito.')
     } finally {setComprando(false)}
   }
@@ -104,7 +110,10 @@ function Aplicacion({mensajeLogin,setMensajeLogin}) {
       return
     }
     const perfil = await obtenerPerfil(user.id)
-    if(peticion===cargaPerfil.current)setUsuarioActual(crearUsuarioDesdePerfil(perfil))
+    if(peticion===cargaPerfil.current){
+      setUsuarioActual(crearUsuarioDesdePerfil(perfil))
+      setMostrarRegistro(false)
+    }
   }, [])
 
   useEffect(() => {
@@ -142,7 +151,7 @@ function Aplicacion({mensajeLogin,setMensajeLogin}) {
       setTimeout(() => {
         if (!activo || version!==versionEvento)return
         cargarPerfil(session.user).catch(err=>{
-          if(activo&&version===versionEvento)setError(mensajeError(err, 'perfil'))
+          if(activo&&version===versionEvento){setUsuarioActual(null);setVistaVisitante('login');setError(mensajeError(err, 'perfil'))}
         }).finally(()=>{
           if(activo&&version===versionEvento)setSesionCargada(true)
         })
@@ -156,20 +165,20 @@ function Aplicacion({mensajeLogin,setMensajeLogin}) {
     }
   }, [cargarPerfil])
 
-  async function handleLogin(email, password) {
+  async function handleLogin(email, password, captchaToken) {
     setError('')
     setMensajeLogin('')
-    const { user } = await iniciarSesion(email, password)
-    setPagina('inicio')
+    const { user } = await iniciarSesion(email, password, captchaToken)
+    setPagina(destinoIngreso.current)
     await cargarPerfil(user)
   }
 
   async function handleRegister(datos) {
-    if (betaPrivada) throw new Error('Registro por invitación durante la beta.')
+    if (!registroPublico) throw new Error('El registro no está disponible en este momento.')
     setError('')
     const resultado = await registrarCliente(datos)
     if (!resultado.session) return { confirmationRequired: true }
-    setPagina('inicio')
+    setPagina(destinoIngreso.current)
     await cargarPerfil(resultado.user)
     setMostrarRegistro(false)
     return resultado
@@ -186,6 +195,8 @@ function Aplicacion({mensajeLogin,setMensajeLogin}) {
     ++cargaPerfil.current
     setUsuarioActual(null)
     setMostrarRegistro(false)
+    setVistaVisitante('inicio')
+    destinoIngreso.current='inicio'
     setPagina('inicio')
     setCarritos({}); setCarritoAbierto(false); setSolicitud(null); setAvisoCompra(''); setErrorCompra('')
   }
@@ -196,24 +207,47 @@ function Aplicacion({mensajeLogin,setMensajeLogin}) {
     ++cargaPerfil.current
     setUsuarioActual(null)
     setMostrarRegistro(false)
+    setVistaVisitante('login')
+    destinoIngreso.current='inicio'
     setPagina('inicio')
     setCarritos({});setCarritoAbierto(false);setSolicitud(null);setAvisoCompra('');setErrorCompra('');setError('')
   }
 
   if (!sesionCargada) return <main className="contenido ayy-carga-centrada"><IndicadorCarga texto="Cargando tu sesión…" /></main>
 
-  if (!betaPrivada && mostrarRegistro && !usuarioActual) {
-    return <><Registro onRegister={handleRegister} onCancel={() => setMostrarRegistro(false)} />{error && <p className="error">{error}</p>}</>
+  function navegarVisitante(destino) {
+    if(destino==='productos'){
+      destinoIngreso.current='productos'
+      setPagina('productos')
+      setVistaVisitante('login')
+    } else {
+      destinoIngreso.current='inicio'
+      setPagina('inicio')
+      setVistaVisitante(destino)
+    }
+    setMostrarRegistro(false)
+    window.scrollTo({top:0,behavior:'auto'})
   }
 
   if (!usuarioActual) {
-    return <><Login mensaje={mensajeLogin} onLogin={handleLogin} onRegister={betaPrivada ? undefined : () => setMostrarRegistro(true)} />{error && <p className="error">{error}</p>}</>
+    if(registroPublico && mostrarRegistro){
+      return <><Registro onRegister={handleRegister} onCancel={()=>{setMostrarRegistro(false);setVistaVisitante('login')}}/>{error&&<p role="alert" className="error">{error}</p>}</>
+    }
+    if(vistaVisitante==='login'){
+      return <><Login mensaje={mensajeLogin} onLogin={handleLogin} onRegister={registroPublico?()=>setMostrarRegistro(true):undefined} onVolver={()=>navegarVisitante('inicio')}/>{error&&<p role="alert" className="error">{error}</p>}</>
+    }
+    return <>
+      <MenuVisitante pagina={vistaVisitante} onNavigate={navegarVisitante} onRegister={registroPublico?()=>{destinoIngreso.current='inicio';setPagina('inicio');setMostrarRegistro(true)}:undefined}/>
+      {vistaVisitante==='nosotros'?<SobreNosotros visitante/>:<Dashboard usuario={null} onNavigate={navegarVisitante}/>}
+      <PiePublico/>
+      {error&&<p role="alert" className="error">{error}</p>}
+    </>
   }
 
  const paginasAdmin = ['usuarios', 'envios', 'gestion-productos', 'gestion-mixes', 'gestion-ofertas', 'precios', 'estadisticas', 'config-envios']
 
   const paginaSegura =
-    paginasAdmin.includes(pagina) && !usuarioActual.esAdministrador
+    (paginasAdmin.includes(pagina) && !usuarioActual.esAdministrador) || (pagina === 'pedidos' && usuarioActual.esAdministrador)
       ? 'inicio'
       : pagina === 'config-envios' ? 'envios' : pagina === 'gestion-mixes' ? 'gestion-productos' : pagina === 'mixes' ? 'productos' : pagina
 

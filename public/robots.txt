@@ -1,2 +1,4 @@
 User-agent: *
-Disallow: /
+Allow: /
+Disallow: /*?*recuperar=
+Sitemap: https://abriryya.com/sitemap.xml

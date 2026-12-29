@@ -1,3 +1,4 @@
+import logo from '../assets/logo-abriryya.png'
 import CarruselProductos from '../components/CarruselProductos'
 import dino from '../assets/dino-vegetariano.webp'
 import '../styles/inicio-redes.css'
@@ -11,8 +12,8 @@ function Dashboard({ usuario, onNavigate }) {
         <span className="eyebrow">🌿 Vegetales listos para cocinar</span>
         <h1>¡Abrí y <em>cociná!</em></h1>
         <p>Vegetales frescos, limpios y listos para cocinar. Nosotras nos ocupamos de lavar, pelar y cortar. Vos solo abrís el paquete y ¡a&nbsp;cocinar! Así de fácil.</p>
-        <div className="hero-actions"><button className="btn-verde" onClick={() => onNavigate('productos')}>{usuario.esAdministrador ? 'Conocé nuestros productos' : 'Comprar'} <span aria-hidden="true">→</span></button><button className="btn-claro" onClick={() => onNavigate('nosotros')}>Nuestra historia</button></div>
-        <p className="hero-saludo">¡Hola, {usuario.nombre}! ¿Qué cocinamos hoy?</p>
+        <div className="hero-actions"><button className="btn-verde" onClick={() => onNavigate('productos')}>{usuario?.esAdministrador ? 'Conocé nuestros productos' : 'Comprar'} <span aria-hidden="true">→</span></button><button className="btn-claro" onClick={() => onNavigate('nosotros')}>Nuestra historia</button></div>
+        {usuario ? <p className="hero-saludo">¡Hola, {usuario.nombre}! ¿Qué cocinamos hoy?</p> : <p className="hero-saludo">Iniciá sesión o creá tu cuenta para ver el catálogo y hacer tu pedido.</p>}
         <a className="hero-instagram" href="https://www.instagram.com/abrir.yya/" target="_blank" rel="noopener noreferrer"
           aria-label="Seguinos en Instagram, @abrir.yya (se abre en otra pestaña)">
           <span className="hero-instagram-icono" aria-hidden="true">
@@ -23,7 +24,7 @@ function Dashboard({ usuario, onNavigate }) {
         </a>
       </div>
       <div className="portada-carrusel-bloque">
-        <CarruselProductos />
+        {usuario ? <CarruselProductos /> : <div className="publico-portada-logo"><img src={logo} alt="Logo de Abrir Y Ya"/></div>}
       </div>
     </section>
     <section className="beneficios">

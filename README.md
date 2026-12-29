@@ -65,7 +65,7 @@ El sistema incorpora mecanismos de autenticación, control de acceso basado en r
 
 ## 🚀 Estado del proyecto
 
-Actualmente en desarrollo y mejora continua.
+Versión 1.0.0 preparada para la publicación pública. Antes de habilitar compradores reales, completá la [guía de publicación y actualizaciones](docs/PUBLICACION_Y_ACTUALIZACIONES.md).
 
 El objetivo es construir una plataforma segura, intuitiva y escalable que acompañe el crecimiento del emprendimiento.
 

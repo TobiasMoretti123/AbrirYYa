@@ -1,6 +1,6 @@
 import { passwordValida } from './validaciones.js'
 
-export const MENSAJE_RECUPERACION = 'Si el correo está registrado y el servicio de correo está disponible, vas a recibir un enlace para elegir una nueva contraseña. Revisá también spam.'
+export const MENSAJE_RECUPERACION = 'Si el correo está registrado y el servicio de correo está disponible, vas a recibir un código para elegir una nueva contraseña. Revisá también spam.'
 export const MENSAJE_PASSWORD_CAMBIADA = '¡Contraseña actualizada! Iniciá sesión con tu nueva contraseña.'
 
 export function esRetornoRecuperacion(url) {
@@ -42,7 +42,7 @@ export function mensajeErrorPassword(err) {
     case 'session_expired':
     case 'jwt_expired':
     case 'otp_expired':
-      return 'Tu sesión o enlace venció. Iniciá sesión o solicitá otro enlace.'
+      return 'Tu sesión o código venció. Iniciá sesión o solicitá otro código.'
     case 'over_request_rate_limit':
     case 'over_email_send_rate_limit':
       return 'Hubo demasiados intentos. Esperá unos minutos y volvé a intentar.'

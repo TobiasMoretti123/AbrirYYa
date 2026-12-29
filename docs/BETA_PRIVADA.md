@@ -1,3 +1,5 @@
+> **Documento histórico:** para la versión pública 1.0.0 seguí [PUBLICACION_Y_ACTUALIZACIONES.md](PUBLICACION_Y_ACTUALIZACIONES.md).
+
 # Beta privada: pasos obligatorios
 
 1. Hacer copia de seguridad de Supabase. Preferir una instancia separada de pruebas si hay datos reales. Aplicar 018_BETA_STORAGE.sql después de 017 desde SQL Editor. No repetir migraciones antiguas.

@@ -4,6 +4,6 @@
 export const VENDEDORES = [
     {
         nombre:'Abrir y Ya',
-        whatsapp:'54 9 11 7120-5560'
+        whatsapp:'5491171205560'
     }
 ]

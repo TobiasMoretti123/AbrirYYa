@@ -2,12 +2,13 @@ import { emailValido } from './validaciones.js'
 import { urlRecuperacion, validarPasswordNueva } from './passwords.js'
 
 export function crearServicioPassword(auth, estadoRecuperacion, ubicacion) {
-async function solicitarRecuperacion(email) {
+async function solicitarRecuperacion(email,captchaToken) {
   if (!emailValido(email)) throw new Error('Ingresá un correo válido.')
   // No revelar si el correo pertenece a una cuenta: la UI muestra siempre
   // el mismo mensaje, incluso si el proveedor rechaza el envío.
   await auth.resetPasswordForEmail(email.trim().toLowerCase(), {
     redirectTo: urlRecuperacion(ubicacion()),
+    ...(captchaToken?{captchaToken}:{})
   })
 }
 

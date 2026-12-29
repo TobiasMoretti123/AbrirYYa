@@ -8,6 +8,7 @@ const CODIGOS = {
   weak_password: 'Elegí una contraseña más segura: al menos 8 caracteres, mayúscula, minúscula, número y símbolo.',
   over_email_send_rate_limit: 'Se enviaron demasiados correos. Esperá unos minutos antes de volver a intentar.',
   over_request_rate_limit: 'Hubo demasiados intentos. Esperá unos minutos e intentá de nuevo.',
+  captcha_failed: 'No pudimos completar la verificación de seguridad. Volvé a intentarlo.',
   signup_disabled: 'El registro no está disponible en este momento. Intentá más tarde.',
   email_provider_disabled: 'El acceso por correo no está disponible en este momento.',
   validation_failed: 'Revisá los datos ingresados e intentá nuevamente.',

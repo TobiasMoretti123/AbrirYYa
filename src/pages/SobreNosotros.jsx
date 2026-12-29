@@ -1,9 +1,10 @@
+import logo from '../assets/logo-abriryya.png'
 import ImagenConCarga from '../components/ImagenConCarga'
 import duenas from '../assets/monica-y-karina.webp'
 import CarruselProductos from '../components/CarruselProductos'
 import '../styles/sobre-carrusel.css'
 
-function SobreNosotros() {
+function SobreNosotros({visitante=false}={}) {
   return <main className="landing about-page">
     <section className="about-hero about-hero-duenas">
       <div>
@@ -18,7 +19,7 @@ function SobreNosotros() {
       </figure>
     </section>
     <section className="about-story">
-      <CarruselProductos soloImagenes />
+      {visitante ? <div className="publico-portada-logo publico-logo-historia"><img src={logo} alt="Abrir Y Ya"/></div> : <CarruselProductos soloImagenes />}
       <div>
         <span className="eyebrow">Nuestro proyecto</span>
         <h2>Menos tiempo preparando, más tiempo disfrutando</h2>

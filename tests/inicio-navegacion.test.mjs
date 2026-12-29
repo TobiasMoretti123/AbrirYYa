@@ -11,13 +11,16 @@ test('Inicio queda disponible desde el logo, sin enlace independiente en menú',
  assert.doesNotMatch(menu,/>Inicio<\/button>|id:\s*'inicio',\s*texto/)
  assert.match(menu,/enlacesTienda\.map/)
 })
-test('se vuelve a inicio tras login o registro con sesión, sin quitar beta ni recuperación',()=>{
+test('inicio público, registro habilitado por defecto y navegación protegida',()=>{
  const app=leer('App.jsx')
- assert.match(app,/useState\('inicio'\)/)
- assert.match(app,/await iniciarSesion\(email, password\)\s*setPagina\('inicio'\)\s*await cargarPerfil\(user\)/)
- assert.match(app,/if \(!resultado.session\) return \{ confirmationRequired: true \}\s*setPagina\('inicio'\)/)
- assert.match(app,/betaPrivada/)
+ assert.match(app,/VITE_REGISTRO_PUBLICO !== 'false'/)
+ assert.match(app,/useState\(mensajeLogin\?'login':'inicio'\)/)
+ assert.match(app,/destinoIngreso.current='productos'/)
+ assert.match(app,/await iniciarSesion\(email, password, captchaToken\)\s*setPagina\(destinoIngreso.current\)/)
+ assert.match(app,/if \(!resultado.session\) return \{ confirmationRequired: true \}/)
+ assert.match(app,/paginasAdmin.includes\(pagina\) && !usuarioActual.esAdministrador/)
  assert.match(app,/recuperacion.activa/)
+ assert.doesNotMatch(app,/betaPrivada/)
 })
 test('Instagram se muestra una sola vez en la portada, antes de Beneficios',()=>{
  const inicio=leer('pages/Dashboard.jsx')
