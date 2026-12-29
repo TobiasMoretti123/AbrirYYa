@@ -1,0 +1,32 @@
+/* Un detalle de la marca en Beneficios, sin overlays ni animaciones. */
+.beneficios-presentacion {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) minmax(0,620px) minmax(0,1fr);
+  align-items: center;
+  gap: 16px;
+  max-width: 1200px;
+  margin: 0 auto 24px;
+}
+.beneficios-presentacion .section-heading {
+  grid-column: 2;
+  margin: 0;
+  width: 100%;
+}
+.beneficios-mascota {
+  grid-column: 3;
+  justify-self: end;
+  display: block;
+  width: min(100%, 225px);
+  height: auto;
+  /* El fondo blanco del dibujo se integra con el color crema de la sección. */
+  mix-blend-mode: multiply;
+}
+@media (max-width: 1200px) {
+  .beneficios-presentacion { grid-template-columns: minmax(0, 1fr) minmax(0,200px); }
+  .beneficios-presentacion .section-heading { grid-column: 1; }
+  .beneficios-mascota { grid-column: 2; width: min(100%,200px); }
+}
+@media (max-width: 600px) {
+  .beneficios-presentacion { grid-template-columns: minmax(0,1fr); gap: 5px; margin-bottom: 20px; }
+  .beneficios-mascota { grid-column: 1; justify-self: center; width: min(100%,190px); }
+}

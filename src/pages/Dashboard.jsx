@@ -1,6 +1,8 @@
 import CarruselProductos from '../components/CarruselProductos'
+import dino from '../assets/dino-vegetariano.webp'
 import '../styles/inicio-redes.css'
 import '../styles/portada-carrusel.css'
+import '../styles/mascota.css'
 
 function Dashboard({ usuario, onNavigate }) {
   return <main className="landing" id="inicio">
@@ -8,7 +10,7 @@ function Dashboard({ usuario, onNavigate }) {
       <div className="hero-copy">
         <span className="eyebrow">🌿 Vegetales listos para cocinar</span>
         <h1>¡Abrí y <em>cociná!</em></h1>
-        <p>Vegetales frescos, limpios y listos para cocinar. Nosotras nos ocupamos de lavar, pelar y cortar. Vos solo abrís el paquete y ¡a cocinar! Así de fácil.</p>
+        <p>Vegetales frescos, limpios y listos para cocinar. Nosotras nos ocupamos de lavar, pelar y cortar. Vos solo abrís el paquete y ¡a&nbsp;cocinar! Así de fácil.</p>
         <div className="hero-actions"><button className="btn-verde" onClick={() => onNavigate('productos')}>{usuario.esAdministrador ? 'Conocé nuestros productos' : 'Comprar'} <span aria-hidden="true">→</span></button><button className="btn-claro" onClick={() => onNavigate('nosotros')}>Nuestra historia</button></div>
         <p className="hero-saludo">¡Hola, {usuario.nombre}! ¿Qué cocinamos hoy?</p>
         <a className="hero-instagram" href="https://www.instagram.com/abrir.yya/" target="_blank" rel="noopener noreferrer"
@@ -25,7 +27,10 @@ function Dashboard({ usuario, onNavigate }) {
       </div>
     </section>
     <section className="beneficios">
-      <div className="section-heading"><span className="eyebrow">Beneficios</span><h2>¡Que cocinar sea un placer!</h2><p>Comer rico y saludable todos los días puede ser mucho más fácil.</p></div>
+      <div className="beneficios-presentacion">
+        <div className="section-heading"><span className="eyebrow">Beneficios</span><h2>¡Que cocinar sea un placer!</h2><p>Comer rico y saludable todos los días puede ser mucho más fácil.</p></div>
+        <img className="beneficios-mascota" src={dino} alt="Un dinosaurio sonriente dice: Gracias a Abrir y Ya, ahora soy vegetariano." width="660" height="722" loading="lazy" decoding="async" />
+      </div>
       <div className="benefit-grid">
         <article className="benefit-card"><span className="benefit-icon">🥗</span><h3>Alimentación saludable</h3><p>Sumá más vegetales a tus comidas de todos los días, sin complicarte.</p></article>
         <article className="benefit-card"><span className="benefit-icon">🔪</span><h3>Listos para usar</h3><p>Olvidate de lavar, pelar y picar. Ahorrá tiempo y ayudá a reducir el desperdicio.</p></article>
